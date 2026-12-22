@@ -1,0 +1,92 @@
+# Murmur
+
+**An open-source alternative to Wispr Flow for Windows.** Hold a shortcut, speak, and release to paste your words into the app you’re using. Choose from 24 shortcuts, teach Murmur how to spell names, and turn spoken phrases into reusable snippets.
+
+[Download for Intel or AMD](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-x64.exe) · [Download for Windows on Arm](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-arm64.exe) · [Releases and checksums](https://github.com/kesob-six-seven/murmur-dictation/releases/latest)
+
+**You’ll need an internet connection and your own Groq or OpenAI API key.** Murmur sends audio directly to your chosen provider for transcription. Provider limits and charges may apply. Corrections, snippets, and formatting run on your PC.
+
+![Murmur showing the hold-to-talk shortcut, microphone settings, and a sample dictation](docs/images/dictation.png)
+
+## Get started
+
+1. Download and open **Murmur-x64.exe** for an Intel or AMD PC or **Murmur-arm64.exe** for Windows on Arm. Both are unsigned standalone builds with the .NET runtime included. To update, quit Murmur from the tray before replacing the executable. Your profile stays in place.
+2. Select **Set up dictation**. Choose [Groq](https://console.groq.com/keys) or [OpenAI](https://platform.openai.com/api-keys), then paste a key from that provider. **Test key** checks access to the selected model without sending audio. It requires permission to read model details. Choose **Save and use** to make that provider active.
+3. In **Settings**, use **Microphone → Test** for a local input check. The test ends after 20 seconds. Select the correct input if necessary.
+4. Put the cursor in a text field and press **Ctrl + Alt + Space**. Speak, then press the same shortcut again. Murmur transcribes your recording, copies the result and sends Ctrl + V if the original window is still active. **Esc** cancels when Windows allows the shortcut. You can also cancel from the main window.
+5. Turn on **Hold to talk** under the mic or in **Settings**. Hold your shortcut while you speak, then release the main key to transcribe. For **Shift + →**, you can let go of Shift while keeping → down. Murmur ignores repeats and briefly checks that the key stays up before finishing. **Esc** cancels without transcribing. Release the key before starting another recording.
+6. In the main window, press and hold **Hold to dictate** with the mouse, or focus the button and hold **Space** or **Enter**. Release to finish, even if the pointer has moved off the button. With hold mode off, click **Start dictation**, then **Finish dictation**. Either way the button copies the result. Use **Ctrl + V** where you want it. You can also copy a saved transcript from **History**.
+
+### Dictate from the tray
+
+<img src="docs/images/recording.png" alt="The waveform shown while recording" width="245" height="98">
+
+You can start another dictation with the shortcut while a previous clip is transcribing. Murmur processes finished clips in order. Esc cancels the active recording. If only transcription is in progress, Esc cancels the current request and discards queued clips.
+
+Minimize to keep the shortcut active in the tray. While you dictate outside Murmur, a small waveform appears at the bottom of the screen. It lets clicks pass through and disappears when recording stops. Silent recordings and brief taps are discarded locally. There are no follow-up popups. Check **Dictation** for microphone or provider errors.
+
+Click the tray icon to reopen. Closing the main window quits Murmur. Use the provider control at the bottom left to change the active model.
+
+## Choose your shortcut
+
+In **Settings → Global shortcut**, click the displayed keys. Press the combination you want or choose one of 24 presets, then select **Save shortcut**. The presets include F4 through F11, Ctrl + Space, Shift + → and several combinations with F9. **Esc** stops listening for a combination, **Cancel** discards the edit and **Use default** selects Ctrl + Alt + Space.
+
+Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys work too, including F8, F9 and F10. A single letter will trigger dictation when you type that letter in another app. Windows can reserve shortcuts or assign them to other apps. If registration fails, your previous binding stays in place. Esc cancels dictation and Ctrl + V is reserved for pasting.
+
+<details>
+<summary>See all 24 shortcut presets</summary>
+
+![Custom shortcut editor](docs/images/shortcuts.png)
+
+</details>
+
+## Personalize your text
+
+- Open the writing style selector beside the microphone on **Dictation**. **Original** keeps the provider’s wording. **Clean** removes common English fillers and converts “new line” and “new paragraph” into formatting. **Notes** adds a bullet for each sentence. Sentence splitting is local and may split abbreviations. Styles use no additional API calls.
+- In **Dictionary → Add correction**, enter a phrase that is often misheard and its preferred spelling. **Spelling hints** opens the vocabulary list from earlier versions. Only that hint list goes to the transcription provider with your audio.
+- Under **Snippets**, enter a spoken trigger and replacement text. For instance, “my signature” can expand into a multi-line sign-off. Say the trigger by itself to insert your saved text exactly.
+- After adding an entry, choose **Try a phrase** to preview the result without uploading anything. Corrections and snippets apply across all styles. They match whole phrases without case sensitivity, prefer the longest match, and don’t expand recursively. Expanded text goes to the clipboard and optionally to your active app and local history.
+
+<details>
+<summary>See the writing style selector</summary>
+
+![Original, Clean and Notes writing styles](docs/images/styles.png)
+
+</details>
+
+## What you can adjust
+
+- **Settings** offers hold-to-talk, keyboard shortcut alternatives, clipboard-only output, optional English filler removal and spoken line breaks, microphone input, language, history and tray preferences.
+- **Dictation → Groq audio** estimates minutes left over the last hour and last 24 hours. Purple shows remaining time. As each dictation ages out, the bar refills automatically. The defaults follow [Groq’s free Whisper limits](https://console.groq.com/docs/rate-limits) of 30 minutes per hour and 120 minutes per day. Use **Edit limits** to match [your Groq plan](https://console.groq.com/settings/limits).
+- Murmur counts successful Groq dictations across both Whisper models and all keys on this PC. Other apps, devices and team members can affect your actual allowance. Editing the limits changes only the estimates. On upgrade, Murmur uses recent saved history where available. It then tracks completion times and durations separately, even with history off, and drops expired entries on the next profile save.
+- **Usage** shows remaining requests when supplied in a transcription response. The count expires at the reported reset time or after five minutes if no time is supplied. A dash means no current count is available. Other apps and people using the account can change it. See the [Groq limits guide](https://console.groq.com/docs/rate-limits) and [OpenAI limits guide](https://developers.openai.com/api/docs/guides/rate-limits).
+- **Set a budget** tracks minutes remaining for each provider on this PC over the current calendar month. Only successful requests count toward local totals. Changing the key keeps these totals and clears the old key’s rate limits. This optional budget does not stop requests. Billing credits, minimum charges and other quotas are separate. Check the provider dashboard for those.
+- Groq supports [Whisper Large v3 Turbo and Whisper Large v3](https://console.groq.com/docs/speech-to-text). OpenAI uses [GPT Transcribe](https://developers.openai.com/api/docs/guides/speech-to-text). Provider access and charges depend on your account.
+
+## Data and limits
+
+Audio is captured in memory as a 16 kHz mono WAV. A dictation finishes and uploads automatically at 12 minutes. Cancel before finishing to discard the recording locally. Canceling an upload cannot recall data already received by the provider. A failed upload requires recording again. Murmur has no separate transcription server.
+
+Murmur uses Windows data protection for the current account to encrypt API keys, settings, local usage and saved transcripts in `%LOCALAPPDATA%\Murmur\profile.dat`. **Save dictation history** keeps the latest 100 transcripts. Switching it off clears saved history after confirmation and leaves only the latest new result in memory until you quit. Copied text is also available to Windows clipboard history or sync if you enabled those features.
+
+Auto-paste checks the foreground window, not individual text fields. Keep the intended field focused while transcribing. Some apps block simulated paste or require higher privileges. Use the clipboard instead. The shortcut works only while Murmur is running. The app does not start automatically with Windows.
+
+## Build and verify
+
+On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and run these commands in PowerShell.
+
+```powershell
+git clone https://github.com/kesob-six-seven/murmur-dictation.git
+Set-Location murmur-dictation
+.\build.ps1
+```
+
+The first build needs internet access to restore the Windows runtime packs. Add `-TestOnly` to stop before publishing or `-StageOnly` to put a tested build in `.build\release` while the existing app is running. The script also supports a local SDK under `.build\dotnet` and an offline package cache under `.build\nuget` with `-Offline`.
+
+The test harness uses synthetic PCM, in-memory HTTP responses, a simulated destination, an isolated encrypted profile and off-screen WPF rendering. It does not need a provider key or microphone access. The Windows registration test briefly registers Ctrl + Alt + Shift with F21, F22 and F23 on hidden test windows. The build checks the executable machine type and writes both binaries and SHA-256 checksums to `dist`.
+
+For a live check, test the microphone, dictate one short sentence into a blank text file, confirm it appears once, and inspect **Usage**. This sends the recording to your selected provider and may incur a charge.
+
+## License
+
+Murmur is distributed under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.txt) for the bundled .NET runtime. Murmur is an independent project and is unaffiliated with Wispr Flow.

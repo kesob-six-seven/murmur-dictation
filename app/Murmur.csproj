@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifiers>win-arm64;win-x64</RuntimeIdentifiers>
+    <Version>0.4.6</Version>
+    <Copyright>Copyright (c) 2026 kesob-six-seven and Murmur contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/kesob-six-seven/murmur-dictation</RepositoryUrl>
+    <AssemblyName>Murmur</AssemblyName>
+    <Product>Murmur</Product>
+    <Description>Voice dictation for Windows</Description>
+    <ApplicationIcon Condition="Exists('Murmur.ico')">Murmur.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(PublishSingleFile)' != 'true'">embedded</DebugType>
+    <DebugType Condition="'$(PublishSingleFile)' == 'true'">none</DebugType>
+    <!-- WPF initializes DPI via the manifest. Windows Forms is only used for the tray. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Murmur.ico" Condition="Exists('Murmur.ico')" />
+    <EmbeddedResource Include="..\LICENSE" LogicalName="Murmur.LICENSE" />
+    <EmbeddedResource Include="..\THIRD-PARTY-NOTICES.txt" LogicalName="Murmur.THIRD-PARTY-NOTICES.txt" />
+    <InternalsVisibleTo Include="Murmur.Tests" />
+  </ItemGroup>
+</Project>
