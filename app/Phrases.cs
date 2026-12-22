@@ -9,8 +9,8 @@ internal sealed partial class Shell
 {
     static string ModeDetail(WritingMode mode) => mode switch
     {
-        WritingMode.Clean=>"Remove fillers, fix capitalization and format spoken line breaks.",
-        WritingMode.Notes=>"Split sentences, semicolons and “next point” into bullets.",
+        WritingMode.Clean=>"Tidy spacing and capitals. A comma before “new line” starts a line.",
+        WritingMode.Notes=>"Make bullets at sentences, semicolons and “, next point”.",
         _=>"Keep the words and punctuation returned by your provider."
     };
 

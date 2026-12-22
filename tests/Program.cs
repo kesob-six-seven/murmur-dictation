@@ -84,7 +84,9 @@ static class Program
         Check(Limit.Duration("1h2m3.5s250ms")==TimeSpan.FromSeconds(3723.75),"Reset parse");
         Check(Limit.Duration("2m59.56s")==TimeSpan.FromSeconds(179.56),"Fractional reset");
         Check(Limit.Duration("bad")==null && Limit.Duration("10h invalid")==null,"Invalid reset");
-        Check(Profile.Format(" Um, thanks new line hello  there. ",true)=="Thanks\r\nHello there.","Cleanup");
+        Check(Profile.Format(" Um, thanks, new line hello  there. ",true)=="Thanks\r\nHello there.","Cleanup");
+        Check(Profile.Format("The new line is called UM. Say uh again.",true)=="The new line is called UM. Say uh again.","Keep literal words and acronyms");
+        Check(Writing.Apply(new Profile{WritingStyle=WritingMode.Notes},"The next point is a new bullet design.")=="• The next point is a new bullet design.","Keep literal list phrases");
         Check(Profile.Format("Uhh... i’ll check. send it, new paragraph i agree!",true)=="I’ll check. Send it\r\n\r\nI agree!","Spoken formatting and capitalization");
         Check(Profile.Format("Um, new line",false)=="Um, new line","Verbatim");
         using var http=new HttpClient(new Fake());
@@ -285,10 +287,10 @@ static class Program
                 Check(releases==2 && !first.Holding,"Local key-up finishes once without a raw release");
                 first.WatchShortcut(true);
                 first.SampleShortcut(_=>false);
-                first.SampleShortcut(k=>k is 134 or 16);
+                first.SampleShortcut(k=>k is 134 or 16 or 91);
                 first.SampleShortcut(k=>k is 134 or 16 or 17 or 18);
                 Pump(40);
-                Check(presses==2,"No fallback for partial modifiers or a previously held key");
+                Check(presses==2,"An extra modifier disarms the current press");
                 first.SampleShortcut(_=>false);
                 first.SampleShortcut(k=>k is 134 or 16 or 17 or 18);
                 Pump(40);
@@ -343,6 +345,7 @@ static class Program
             }
             second.Close();
             other.Close();
+            TestHiddenSession(folder,client,wave);
         }
         var shell=new Shell(p,vault,true);
         Check(!shell.AllowsTransparency && shell.WindowStyle==WindowStyle.SingleBorderWindow && shell.ResizeMode==ResizeMode.CanResize,"Native Windows controls");
@@ -565,6 +568,50 @@ static class Program
         Dispatcher.PushFrame(frame);
         timer.Stop();
     }
+    sealed class TestRecording(ArraySegment<byte> audio) : IRecording
+    {
+        public int Reads,Finishes,Disposals;
+        public double Seconds=>1;
+        public double Level=>.2;
+        public void Read()=>Reads++;
+        public ArraySegment<byte> Finish(){Finishes++;return audio;}
+        public void Dispose()=>Disposals++;
+    }
+
+    static void TestHiddenSession(string folder,Transcriber client,ArraySegment<byte> wave)
+    {
+        var profile=new Profile{Hold=true,CustomShortcut=new Desktop.Combo(7,132)};
+        profile.SetKey(profile.Active,"hold-test");
+        var device=new TestRecording(wave);
+        int starts=0;
+        var delivered=new List<string>();
+        var shell=new Shell(profile,new Vault(Path.Combine(folder,"hold-test.dat")),true){
+            OpenMic=(_,_)=>{Interlocked.Increment(ref starts);return device;},
+            Transcription=new Dictation(client,(text,_,_)=>{
+                delivered.Add(text);
+                return Task.FromResult(text);
+            })
+        };
+        using var input=shell.ListenForShortcut();
+        Check(input.Bound && !shell.IsVisible,"Hidden session owns its shortcut");
+        input.OnKeyInput(132,0,k=>k is 17 or 18);
+        input.OnKeyInput(160,0,k=>k is 132 or 17 or 18);
+        Pump(100);
+        Check(input.Holding && starts==1,"A single physical down starts the hidden microphone");
+        for(int i=0;i<30;i++)
+        {
+            input.OnKeyInput(132,0,k=>k is 16 or 17 or 18);
+            Pump(100);
+        }
+        Check(input.Holding && starts==1 && device.Reads>10 && device.Finishes==0 && delivered.Count==0,
+            "Three seconds of repeats keep the same microphone open without uploading");
+        input.OnKeyInput(132,1);
+        Pump(250);
+        Check(!input.Holding && starts==1 && device.Finishes==1 && device.Disposals==1 &&
+            delivered.SequenceEqual(new[]{"Success."}),"Release closes the mic and delivers exactly one transcript");
+        shell.Close();
+    }
+
     static void HoldTiming()
     {
         int releases=0;

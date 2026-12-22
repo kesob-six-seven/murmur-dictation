@@ -25,7 +25,7 @@ internal static class Writing
 
         if(mode==WritingMode.Notes)
         {
-            text=Regex.Replace(text,@"(?i)[, \t]*\b(?:new bullet(?: point)?|next point)\b[:,. \t]*","\n");
+            text=Regex.Replace(text,@"(?i),[ \t]+(?:new bullet(?: point)?|next point)\b[:,. \t]*(?=\w)","\n");
             var lines=Regex.Split(text,@"(?<=[.!?])\s+|(?<=[。！？।])\s*|[;\r\n•]+");
             text=string.Join("\r\n",lines.Select(line=>Regex.Replace(line.Trim(),@"^[-*]\s+",""))
                 .Where(line=>line.Length>0).Select(line=>"• "+Profile.SentenceCase(line)));

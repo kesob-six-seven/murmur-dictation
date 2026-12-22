@@ -13,10 +13,10 @@ internal sealed partial class Shell
 {
     readonly DispatcherTimer captureTimer=new(){Interval=TimeSpan.FromMilliseconds(47)};
     readonly Stopwatch watch=new();
-    Recorder? recording;
+    IRecording? recording;
     CancellationTokenSource? opening;
     bool Capturing => opening!=null || recording!=null;
-    internal Func<string,CancellationToken,Recorder> OpenMic {get;init;}=static (input,token)=>new Recorder(input,token);
+    internal Func<string,CancellationToken,IRecording> OpenMic {get;init;}=static (input,token)=>new Recorder(input,token);
     readonly Queue<(ArraySegment<byte> Wave,double Seconds,IntPtr Target)> uploads=new();
     internal Dictation Transcription { get; init; }=Dictation.Live;
     bool sending => request!=null;
@@ -93,7 +93,7 @@ internal sealed partial class Shell
     }
     void DisplayHud()
     {
-        hud??=new Capsule{Preview=desktop==null};
+        hud??=new Capsule{Preview=desktop==null || Application.Current is App {Preview:true}};
         hud.Start();
     }
     void ShowOnBlur(object? sender,EventArgs args)
@@ -245,13 +245,9 @@ internal sealed class Capsule : Window
 
     sealed class Waveform : FrameworkElement
     {
-        static readonly string[] colors=[
-            "#85CEFF","#8BBFFF","#98B3FF","#AEACFF","#BEA9FF","#CDAAFF",
-            "#D7A9FF","#E5A7F6","#EDA4E2","#F6A4CB","#FFA9BB"
-        ];
-        static readonly double[] weights=[.12,.34,.58,.38,.78,1,.58,.82,.46,.29,.1];
-        readonly double[] samples=new double[colors.Length];
-        readonly Pen outline=new(Paint("#504D5A"),1);
+        static readonly double[] weights=[.18,.45,.75,.54,1,.68,.86,.41,.22];
+        readonly double[] samples=new double[weights.Length];
+        readonly Pen outline=new(Paint("#46474F"),1);
         public void Reset()
         {
             Array.Clear(samples);
@@ -267,13 +263,14 @@ internal sealed class Capsule : Window
         {
             double mid=ActualHeight/2;
             double unit=ActualHeight/24;
-            dc.DrawRoundedRectangle(Paint("#F719181F"),outline,
+            dc.DrawRoundedRectangle(Paint("#FA121317"),outline,
                 new Rect(.5,.5,ActualWidth-1,ActualHeight-1),mid,mid);
+            dc.DrawEllipse(Paint("#FF646C"),null,new Point(18,mid),4,4);
             for(int i=0;i<samples.Length;i++)
             {
-                double h=(2+weights[i]*(3+11*samples[i]))*unit;
-                double x=ActualWidth/2+(i-samples.Length/2)*4*unit;
-                dc.DrawRoundedRectangle(Paint(colors[i]),null,new Rect(x-unit,mid-h/2,2*unit,h),unit,unit);
+                double h=(2+weights[i]*(2+11*samples[i]))*unit;
+                double x=ActualWidth/2+9+(i-samples.Length/2)*6;
+                dc.DrawRoundedRectangle(Paint("#F5F5F7"),null,new Rect(x-unit,mid-h/2,2*unit,h),unit,unit);
             }
         }
     }

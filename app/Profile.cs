@@ -151,8 +151,8 @@ internal sealed class Profile
     {
         if (!cleanUp) return text.Trim();
         // Keep this opt-in and conservative. Never send a transcript to another model.
-        text = Regex.Replace(text,@"(?i)(?<![\w-])(?:u+h+|u+m+|erm+|umm+h+)\b(?!-)[,.… \t]*","", RegexOptions.CultureInvariant);
-        text = Regex.Replace(text,@"(?i)[, \t]*\bnew[ \t]+(line|paragraph)\b[,. \t]*",m =>
+        text = Regex.Replace(text,@"(?m)^[ \t]*(?:[Uu]h+|[Uu]m+|[Ee]rm+|[Uu]mm+h+)[,.…]+[ \t]+(?=\S)","", RegexOptions.CultureInvariant);
+        text = Regex.Replace(text,@"(?i),[ \t]+new[ \t]+(line|paragraph)\b[,. \t]*(?=\w)",m =>
             m.Groups[1].Value.Equals("line",StringComparison.OrdinalIgnoreCase) ? "\r\n" : "\r\n\r\n");
         text=Regex.Replace(Regex.Replace(text,@"[ \t]+"," "),@" +([.,!?;:])","$1").Trim();
         text=Regex.Replace(text,@"(?<![\w./@])i(?=\s|$|[!?.,]|['’](?:m|ll|d|ve)\b)","I");

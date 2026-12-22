@@ -2,9 +2,17 @@ using System.Runtime.InteropServices;
 
 namespace Murmur;
 
+internal interface IRecording : IDisposable
+{
+    double Seconds { get; }
+    double Level { get; }
+    void Read();
+    ArraySegment<byte> Finish();
+}
+
 // The opening worker owns the device until setup finishes. Only the UI
 // thread reads, resets and closes a recorder after that handoff.
-internal sealed class Recorder : IDisposable
+internal sealed class Recorder : IRecording
 {
     public const int MaxSeconds = 12 * 60;
     const int BytesPerSecond = 32000;
@@ -102,7 +110,8 @@ internal sealed class Recorder : IDisposable
         catch { Dispose(); throw; }
     }
 
-    public void Read(bool ending=false)
+    public void Read() => Read(false);
+    void Read(bool ending)
     {
         Level *= .80;
         for (int n=0;n<buffers.Count;n++)

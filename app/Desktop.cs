@@ -65,12 +65,14 @@ internal sealed class Desktop : IDisposable
     readonly Action<bool> fire;
     readonly DispatcherTimer shortcutTimer=new(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(20)};
     bool mainDown;
+    long chordDeadline;
     bool watchShortcut;
     bool keyboardEvents;
     bool? pendingKeyUp;
     public void WatchShortcut(bool enabled)
     {
         watchShortcut=enabled;
+        chordDeadline=0;
         mainDown=bound!=null && Down((int)bound.Key);
         UpdateKeyboardEvents();
         shortcutTimer.IsEnabled=enabled && bound!=null;
@@ -82,12 +84,22 @@ internal sealed class Desktop : IDisposable
         if(!watchShortcut || bound==null)return;
         MainKeyChanged(down((int)bound.Key),down);
     }
-    void MainKeyChanged(bool pressed,Func<int,bool> down)
+    void MainKeyChanged(bool pressed,Func<int,bool> down,uint arrivingModifier=0)
     {
-        if(pressed==mainDown)return;
-        mainDown=pressed;
-        if(!pressed || hold!=null || hotkeyQueued || bound==null)return;
+        // An arrow often arrives a few milliseconds before Shift. Windows
+        // doesn't send WM_HOTKEY for that order. Allow the chord to form
+        // once, without arming old held keys or extending it on repeat.
+        if(!pressed){mainDown=false;chordDeadline=0;return;}
+        long now=Environment.TickCount64;
+        if(!mainDown)
+        {
+            mainDown=true;
+            chordDeadline=now+200;
+        }
+        if(hold!=null || hotkeyQueued || bound==null || chordDeadline==0 || now>chordDeadline)return;
         uint mods=(down(18)?1u:0)|(down(17)?2u:0)|(down(16)?4u:0)|(down(91)||down(92)?8u:0);
+        mods|=arrivingModifier;
+        if((mods & ~bound.Modifiers)!=0)chordDeadline=0;
         if(mods==bound.Modifiers)ShortcutPressed();
     }
     public bool Bound => bound!=null;
@@ -197,6 +209,17 @@ internal sealed class Desktop : IDisposable
     internal void OnKeyInput(int key,uint flags,Func<int,bool>? down=null)
     {
         bool up=(flags&1)!=0;
+        if(!up && watchShortcut && mainDown && chordDeadline!=0 && bound!=null)
+        {
+            uint modifier=key switch {
+                18 or 164 or 165=>1,17 or 162 or 163=>2,16 or 160 or 161=>4,91 or 92=>8,_=>0
+            };
+            if(modifier!=0)
+            {
+                MainKeyChanged(true,down??Down,modifier);
+                if(hotkeyQueued)pendingKeyUp=false;
+            }
+        }
         if(watchShortcut && key==bound?.Key)
         {
             MainKeyChanged(!up,down??Down);
@@ -221,6 +244,7 @@ internal sealed class Desktop : IDisposable
     internal void ShortcutPressed()
     {
         if(bound==null)return;
+        chordDeadline=0;
         mainDown=true;
         if(hold!=null)
         {
