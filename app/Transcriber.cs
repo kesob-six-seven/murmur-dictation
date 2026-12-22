@@ -40,8 +40,28 @@ internal sealed class UserError(string message) : Exception(message);
 
 internal sealed class Transcriber(HttpClient client)
 {
-    internal static readonly Transcriber Live = new(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+    internal static readonly Transcriber Live = new(new HttpClient(new SocketsHttpHandler {
+        AllowAutoRedirect=false, PooledConnectionIdleTimeout=TimeSpan.FromMinutes(10)
+    })
         { Timeout = TimeSpan.FromSeconds(120) });
+
+    string? warmOrigin;
+    long nextWarmup;
+    internal async Task Prepare(Engine engine)
+    {
+        if(warmOrigin==engine.BaseUrl && Environment.TickCount64<nextWarmup)return;
+        warmOrigin=engine.BaseUrl;
+        nextWarmup=Environment.TickCount64+240000;
+        // No authentication or audio. Even an HTTP error can leave a
+        // reusable TLS connection. Never wait for this on the upload path.
+        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        using var head=new HttpRequestMessage(HttpMethod.Head,engine.BaseUrl){
+            Version=HttpVersion.Version20, VersionPolicy=HttpVersionPolicy.RequestVersionOrLower
+        };
+        try { using var response=await client.SendAsync(head,timeout.Token); }
+        catch(HttpRequestException){nextWarmup=0;}
+        catch(OperationCanceledException){nextWarmup=0;}
+    }
 
     internal static void Validate(Engine engine, string key)
     {
@@ -89,6 +109,9 @@ internal sealed class Transcriber(HttpClient client)
         string vocabulary, Action<Limit> update, CancellationToken token)
     {
         using var request = Request(engine,key,"audio/transcriptions",HttpMethod.Post);
+        request.Version=HttpVersion.Version20;
+        request.VersionPolicy=HttpVersionPolicy.RequestVersionOrLower;
+        request.Headers.ExpectContinue=false;
         var body = new MultipartFormDataContent();
         request.Content = body;
         body.Add(new StringContent(engine.Model),"model");

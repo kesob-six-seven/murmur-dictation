@@ -88,6 +88,7 @@ internal sealed partial class Shell
             return;
         }
         watch.Restart();
+        if(Transcription==Dictation.Live)_=Transcriber.Live.Prepare(data.Active);
         captureTimer.Tick+=Capture;
         captureTimer.Start();
     }

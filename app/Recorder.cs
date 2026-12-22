@@ -158,6 +158,19 @@ internal sealed class Recorder : IRecording
     {
         // A tap or silent hold ends quietly and never reaches the provider.
         if (stream.Length-WaveHeaderSize<.35*BytesPerSecond || peak<.001)return default;
+        // Trim only nearly silent edges. Keep 200 ms on each side, every
+        // interior pause, and the original audio when the signal is faint.
+        var samples=MemoryMarshal.Cast<byte,short>(stream.GetBuffer().AsSpan(WaveHeaderSize,(int)stream.Length-WaveHeaderSize));
+        int first=0,last=samples.Length;
+        while(first<last && samples[first] is >= -16 and <= 16)first++;
+        while(last>first && samples[last-1] is >= -16 and <= 16)last--;
+        if(last>first)
+        {
+            first=Math.Max(0,first-3200);
+            last=Math.Min(samples.Length,last+3200);
+            if(first>0)samples[first..last].CopyTo(samples);
+            stream.SetLength(WaveHeaderSize+(last-first)*2);
+        }
         int length=checked((int)stream.Length);
         stream.Position=0;
         using var writer=new BinaryWriter(stream,System.Text.Encoding.UTF8,leaveOpen:true);

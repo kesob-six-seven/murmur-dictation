@@ -69,6 +69,8 @@ Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys w
 
 ## Data and limits
 
+When recording begins, Murmur may send a HEAD request to the selected provider to open the connection early. The provider can see your IP address and request timing even if you cancel. This request contains no API key, audio or dictionary entries. Murmur trims nearly silent edges before uploading a completed dictation, keeping 200 ms of padding on either side and all pauses within speech.
+
 Audio is captured in memory as a 16 kHz mono WAV. A dictation finishes and uploads automatically at 12 minutes. Cancel before finishing to discard the recording locally. Canceling an upload cannot recall data already received by the provider. A failed upload requires recording again. Murmur has no separate transcription server.
 
 Murmur uses Windows data protection for the current account to encrypt API keys, settings, local usage and saved transcripts in `%LOCALAPPDATA%\Murmur\profile.dat`. **Save dictation history** keeps the latest 100 transcripts. Switching it off clears saved history after confirmation and leaves only the latest new result in memory until you quit. Copied text is also available to Windows clipboard history or sync if you enabled those features.

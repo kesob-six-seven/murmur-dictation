@@ -76,6 +76,13 @@ static class Program
         tap.Write(pcm,0,3200);
         Check(Recorder.FinishWave(tap,.1).Count==0,"A quick tap ends silently");
         var wave=Recorder.FinishWave(stream,.1);
+        using var padded=Recorder.BeginWave();
+        padded.Write(new byte[32000]);
+        padded.Write(pcm);
+        padded.Write(new byte[32000]);
+        var trimmed=Recorder.FinishWave(padded,.1);
+        Check(trimmed.Count is >=44840 and <=44844 && trimmed.AsSpan().IndexOf(pcm)>=6400,
+            "Trim upload silence without changing speech samples");
         Check(ReferenceEquals(wave.Array,stream.GetBuffer()) && wave.Count<stream.Capacity,"Reuse audio buffer without exposing spare capacity");
         stream.Dispose();
         Check(wave.Count==32044 && BitConverter.ToInt32(wave.AsSpan(24))==16000 && BitConverter.ToInt32(wave.AsSpan(40))==32000
@@ -698,6 +705,7 @@ static class Program
     }
     static async Task Network(Transcriber client,ArraySegment<byte> wave)
     {
+        await client.Prepare(Engine.All[0]);
         foreach(var e in Engine.All)
         {
             await client.Verify(e,"test",default);
@@ -723,6 +731,12 @@ static class Program
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
+            if(request.Method==HttpMethod.Head)
+            {
+                Check(request.Headers.Authorization==null && request.Content==null &&
+                    request.RequestUri!.AbsoluteUri==Engine.All[0].BaseUrl,"Early connection contains no key or audio");
+                return new(HttpStatusCode.NotFound);
+            }
             var key=request.Headers.Authorization?.Parameter;
             Check(request.Headers.Authorization?.Scheme=="Bearer","Bearer key");
             if (key=="rejected") return new(HttpStatusCode.Unauthorized){Content=new StringContent("sensitive-body")};
