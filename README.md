@@ -25,9 +25,11 @@ You can start another dictation with the shortcut while a previous clip is trans
 
 Minimize to keep the shortcut active in the tray. While you dictate outside Murmur, the waveform appears as the microphone opens and moves when audio arrives. It lets clicks pass through and disappears when recording stops. Silent recordings and brief taps are discarded locally. There are no follow-up popups. Check **Dictation** for microphone or provider errors.
 
-With hold mode enabled, Murmur checks the registered main key every 20 ms as a backup to Windows hotkey notifications. On a new press it checks that the modifiers match exactly. These checks run locally and do not store keystrokes. The microphone opens only when you start dictation or a microphone test.
+With hold mode enabled, Murmur listens for Windows keyboard events even in the tray. It filters those events to the shortcut's main key or the key being held. This lets it catch fast releases and recover missed Windows hotkey notifications. Murmur also checks the registered key every 20 ms and requires an exact modifier match on a new press. These checks run locally and do not store keystrokes. The microphone opens only when you start dictation or a microphone test.
 
 Click the tray icon to reopen. Closing the main window quits Murmur. Use the provider control at the bottom left to change the active model.
+
+To start in the tray at sign-in, create a Windows shortcut to the executable, append ` --tray` after the quoted path in **Target**, and place that shortcut in your user Startup folder (`shell:startup`). Remove the shortcut to turn off automatic startup. Launching the executable normally reopens the window.
 
 ## Choose your shortcut
 
@@ -71,7 +73,7 @@ Audio is captured in memory as a 16 kHz mono WAV. A dictation finishes and uploa
 
 Murmur uses Windows data protection for the current account to encrypt API keys, settings, local usage and saved transcripts in `%LOCALAPPDATA%\Murmur\profile.dat`. **Save dictation history** keeps the latest 100 transcripts. Switching it off clears saved history after confirmation and leaves only the latest new result in memory until you quit. Copied text is also available to Windows clipboard history or sync if you enabled those features.
 
-Auto-paste checks the foreground window, not individual text fields. Keep the intended field focused while transcribing. Some apps block simulated paste or require higher privileges. Use the clipboard instead. The shortcut works only while Murmur is running. The app does not start automatically with Windows.
+Auto-paste checks the foreground window, not individual text fields. Keep the intended field focused while transcribing. Some apps block simulated paste or require higher privileges. Use the clipboard instead. The shortcut works only while Murmur is running. Starting at sign-in is optional.
 
 ## Build and verify
 
@@ -86,6 +88,8 @@ Set-Location murmur-dictation
 The first build needs internet access to restore the Windows runtime packs. Add `-TestOnly` to stop before publishing or `-StageOnly` to put a tested build in `.build\release` while the existing app is running. The script also supports a local SDK under `.build\dotnet` and an offline package cache under `.build\nuget` with `-Offline`.
 
 The test harness uses synthetic PCM, in-memory HTTP responses, a simulated destination, an isolated encrypted profile and off-screen WPF rendering. It does not need a provider key or microphone access. The Windows registration test briefly registers Ctrl + Alt + Shift with F21, F22 and F23 on hidden test windows. The build checks the executable machine type and writes both binaries and SHA-256 checksums to `dist`.
+
+Run `dotnet run --project tests -c Release -- --shortcut-probe` to try **Shift + ↓** against a hidden listener without opening the microphone. The test window shows how many presses and releases arrived and closes automatically after two minutes.
 
 The standalone builds use uncompressed assemblies to reduce private memory usage. On Windows on Arm, Murmur also uses software rendering. Compare the default WPF renderer against software rendering on the same machine with `dotnet run --project tests -c Release -- --memory-probe` and `dotnet run --project tests -c Release -- --memory-probe --software`. The probe uses an empty profile and reports process memory at startup, after repeated navigation, and after hiding the window.
 

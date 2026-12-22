@@ -127,10 +127,6 @@ internal sealed partial class Shell : Window
             desktop=new(this,data.Hotkey,cancel=>Hotkey(cancel));
             desktop.WatchShortcut(data.Hold);
             if(!desktop.Bound) Notify("Shortcut in use. Choose another in Settings.",true);
-        };
-        Loaded+=(_,_)=>
-        {
-            if(tray!=null)return;
             using var stream=Application.GetResourceStream(iconUri).Stream;
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Open Murmur",null,(_,_)=>Dispatcher.Invoke(BringBack));
@@ -144,7 +140,10 @@ internal sealed partial class Shell : Window
                 refreshGroqBars?.Invoke(DateTimeOffset.Now);
                 UpdateRemaining();
             };
-            clock.Start();
+            void UpdateClock() => clock.IsEnabled=IsVisible && WindowState!=WindowState.Minimized;
+            IsVisibleChanged+=(_,_)=>UpdateClock();
+            StateChanged+=(_,_)=>UpdateClock();
+            UpdateClock();
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,()=>{
                 if(closing)return;
                 hud??=new Capsule();
@@ -163,6 +162,10 @@ internal sealed partial class Shell : Window
             hud?.Close();
         };
     }
+
+    // SourceInitialized installs the shortcut and the notification icon.
+    // Create the handle without ever showing or activating the main window.
+    internal void StartInTray() => new WindowInteropHelper(this).EnsureHandle();
 
     public void BringBack()
     {

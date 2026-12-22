@@ -20,11 +20,12 @@ public partial class App : Application
         // of MiB across page changes, even after hiding the window.
         if(RuntimeInformation.OSArchitecture==Architecture.Arm64)
             RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
+        bool tray=e.Args.Contains("--tray");
         instance=new Mutex(true,@"Local\Murmur.Dictation.98ab14",out bool created);
         show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Murmur.Show.98ab14");
         if (!created)
         {
-            show.Set();
+            if(!tray)show.Set();
             Shutdown();
             return;
         }
@@ -41,7 +42,8 @@ public partial class App : Application
         MainWindow=window;
         listener=ThreadPool.RegisterWaitForSingleObject(show,(_,_) =>
             Dispatcher.BeginInvoke(window.BringBack),null,Timeout.Infinite,false);
-        window.Show();
+        if(tray)window.StartInTray();
+        else window.Show();
     }
     protected override void OnExit(ExitEventArgs e)
     {

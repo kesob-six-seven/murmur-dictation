@@ -39,10 +39,10 @@ internal sealed class HoldRelease(int key, bool rawKeyboard, Action<bool> comple
         // matching down event a chance to retract the tentative key-up.
         if(upAt is long up)return IsMouse || now-Math.Max(up,missingSince.Value)>=48;
 
-        // GetAsyncKeyState can report zero for a registered hotkey. When
-        // raw input is available, allow even the slowest first repeat to
-        // arrive before treating silence as a missed key-up.
-        int fallback=sampledDown ? 100 : rawKeyboard ? 1250 : 180;
+        // A WM_HOTKEY can arrive after an entire tap. Don't lock out the
+        // next press waiting for a repeat unless we actually saw a raw
+        // key-down that Windows masked from GetAsyncKeyState.
+        int fallback=!observed ? 64 : !sampledDown && rawKeyboard ? 1250 : 100;
         return now-missingSince>=fallback;
     }
 

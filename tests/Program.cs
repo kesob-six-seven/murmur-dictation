@@ -2,6 +2,7 @@ using System.IO;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,6 +16,8 @@ using Murmur;
 
 static class Program
 {
+    [DllImport("user32.dll",EntryPoint="PostMessageW")]
+    static extern bool PostMessage(IntPtr hwnd,int message,IntPtr id,IntPtr data);
     static int count;
     static void Check(bool condition, string message)
     {
@@ -26,6 +29,11 @@ static class Program
     {
         var folder=Path.GetFullPath(".build/test-output");
         Directory.CreateDirectory(folder);
+        if(args.Contains("--shortcut-probe"))
+        {
+            ShortcutProbe.Run();
+            return;
+        }
         if(args.Contains("--memory-probe"))
         {
             if(args.Contains("--software"))RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
@@ -290,7 +298,48 @@ static class Program
                 first.ShortcutPressed();
                 Pump(40);
                 Check(presses==4,"Native and fallback activation coalesce");
+                first.OnKeyInput(134,1);
+                first.OnKeyInput(134,0,k=>k==16);
+                first.OnKeyInput(134,1);
+                first.OnKeyInput(133,0,_=>true);
+                Pump(40);
+                Check(presses==4,"Unrelated and partially modified raw keys cannot start dictation");
+                first.OnKeyInput(134,0,k=>k is 16 or 17 or 18);
+                first.ShortcutPressed();
+                Pump(40);
+                Check(presses==5,"Raw key-down starts once even when Windows also sends WM_HOTKEY");
+                first.OnKeyInput(134,1);
                 first.WatchShortcut(false);
+                first.OnKeyInput(134,0,k=>k is 16 or 17 or 18);
+                Pump(40);
+                Check(presses==5,"Toggle mode ignores the physical key fallback");
+            }
+            int starts=0,ends=0;
+            Desktop? tray=null;
+            using(var hidden=tray=new Desktop(other,firstKey,_=>{
+                if(tray!.BeginHold(132,_=>ends++))starts++;
+            }))
+            {
+                hidden.WatchShortcut(true);
+                hidden.ShortcutPressed();
+                hidden.OnKeyInput(132,1);
+                Pump(150);
+                Check(starts==1 && ends==1 && !hidden.Holding,"A release before the dispatcher starts the hold still counts");
+                for(int i=0;i<5;i++)
+                {
+                    // Queue WM_HOTKEY on our own hidden HWND. No keyboard
+                    // injection, foreground window, or real microphone.
+                    Check(PostMessage(new WindowInteropHelper(other).Handle,0x312,hidden.HotkeyId,
+                        (IntPtr)(firstKey.Key<<16 | firstKey.Modifiers)),"Post a Windows hotkey to the hidden listener");
+                    Pump(150);
+                    Check(starts==i+2 && ends==starts && !hidden.Holding,"A tap without raw input rearms for the next press");
+                }
+                hidden.OnKeyInput(132,0,k=>k is 16 or 17 or 18);
+                Pump(160);
+                Check(hidden.Holding && starts==7 && ends==6,"A physical press starts even without WM_HOTKEY or a positive poll");
+                hidden.OnKeyInput(132,1);
+                Pump(120);
+                Check(!hidden.Holding && ends==7,"Release the physical shortcut in the tray");
             }
             second.Close();
             other.Close();
@@ -520,6 +569,7 @@ static class Program
     {
         int releases=0;
         var arrow=new HoldRelease(39,true,confirmed=>{if(confirmed)releases++;});
+        arrow.Input(39,false,0);
         Check(!arrow.Released(false,0) && !arrow.Released(false,1050),"An initially masked key can reach its first repeat");
         arrow.Input(16,true,1060);
         arrow.Input(38,true,1061);
@@ -548,7 +598,7 @@ static class Program
             && missed.Released(false,200),"Rearm within 100ms after a sampled hold with no key-up");
         bool? upload=null;
         var tap=new HoldRelease(120,true,confirmed=>upload=confirmed);
-        Check(!tap.Released(false,0) && tap.Released(false,1300),"A missed quick tap cannot strand a hold");
+        Check(!tap.Released(false,0) && !tap.Released(false,40) && tap.Released(false,64),"Rearm after an unobserved tap in 64ms");
         tap.Complete();
         Check(upload==false,"Unobserved tap discards trailing audio");
         var keyboard=new HoldRelease(32,false,_=>{});

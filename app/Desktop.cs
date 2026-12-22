@@ -58,6 +58,7 @@ internal sealed class Desktop : IDisposable
     ];
     const int EscapeId=102;
     int toggleId=101;
+    internal int HotkeyId => toggleId;
     Combo? bound;
     readonly IntPtr handle;
     readonly HwndSource source;
@@ -65,20 +66,27 @@ internal sealed class Desktop : IDisposable
     readonly DispatcherTimer shortcutTimer=new(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(20)};
     bool mainDown;
     bool watchShortcut;
+    bool keyboardEvents;
+    bool? pendingKeyUp;
     public void WatchShortcut(bool enabled)
     {
         watchShortcut=enabled;
         mainDown=bound!=null && Down((int)bound.Key);
+        UpdateKeyboardEvents();
         shortcutTimer.IsEnabled=enabled && bound!=null;
     }
-    // Recover a missing WM_HOTKEY without tracking unrelated keyboard input.
-    // Require a fresh main-key press and an exact modifier match.
+    // A physical key event and polling back up WM_HOTKEY. Only a fresh
+    // press of the configured key with the exact modifiers can start a hold.
     internal void SampleShortcut(Func<int,bool> down)
     {
         if(!watchShortcut || bound==null)return;
-        bool previous=mainDown;
-        mainDown=down((int)bound.Key);
-        if(!mainDown || previous || hold!=null || hotkeyQueued)return;
+        MainKeyChanged(down((int)bound.Key),down);
+    }
+    void MainKeyChanged(bool pressed,Func<int,bool> down)
+    {
+        if(pressed==mainDown)return;
+        mainDown=pressed;
+        if(!pressed || hold!=null || hotkeyQueued || bound==null)return;
         uint mods=(down(18)?1u:0)|(down(17)?2u:0)|(down(16)?4u:0)|(down(91)||down(92)?8u:0);
         if(mods==bound.Modifiers)ShortcutPressed();
     }
@@ -132,8 +140,8 @@ internal sealed class Desktop : IDisposable
     public bool ListenForCancel(bool enable) => enable ? RegisterHotKey(handle,EscapeId,0x4000,27)
         : UnregisterHotKey(handle,EscapeId);
 
-    // RegisterHotKey only reports presses. Subscribe to physical release
-    // notifications for the duration of a keyboard hold, even in the tray.
+    // RegisterHotKey only reports presses. Arm the keyboard sink before
+    // a hold starts so a fast key-up can't race microphone or UI startup.
     [StructLayout(LayoutKind.Sequential)]
     struct InputDevice { public ushort Page, Usage; public uint Flags; public IntPtr Window; }
     [StructLayout(LayoutKind.Sequential)]
@@ -153,17 +161,22 @@ internal sealed class Desktop : IDisposable
     internal bool ListeningForRelease => hold?.RawKeyboard==true;
     internal int RegistrationError {get; private set;}
     bool hotkeyQueued;
-    bool SetReleaseEvents(bool enable)
+    void UpdateKeyboardEvents(int startingKey=0)
     {
+        bool enable=(watchShortcut && bound!=null) || startingKey>2 || hold is { IsMouse:false };
+        if(keyboardEvents==enable)return;
         var device=new InputDevice{Page=1,Usage=6,Flags=enable?0x100u:1u,Window=enable?handle:IntPtr.Zero};
         bool ok=RegisterRawInputDevices(ref device,1,(uint)Marshal.SizeOf<InputDevice>());
         RegistrationError=ok ? 0 : Marshal.GetLastPInvokeError();
-        return ok;
+        if(ok)keyboardEvents=enable;
     }
     internal bool BeginHold(int key,Action<bool> onRelease)
     {
         if(hold!=null)return false;
-        hold=new HoldRelease(key,key>2 && SetReleaseEvents(true),onRelease);
+        UpdateKeyboardEvents(key);
+        hold=new HoldRelease(key,key>2 && keyboardEvents,onRelease);
+        if(key==bound?.Key && pendingKeyUp is bool up)
+            hold.Input(key,up,Environment.TickCount64);
         CheckRelease();
         holdTimer.Start();
         return true;
@@ -172,8 +185,8 @@ internal sealed class Desktop : IDisposable
     void ClearHold()
     {
         holdTimer.Stop();
-        if(hold?.RawKeyboard==true)SetReleaseEvents(false);
         hold=null;
+        UpdateKeyboardEvents();
     }
     void CheckRelease()
     {
@@ -181,7 +194,16 @@ internal sealed class Desktop : IDisposable
         ClearHold();
         current.Complete();
     }
-    internal void OnKeyInput(int key,uint flags) => hold?.Input(key,(flags&1)!=0,Environment.TickCount64);
+    internal void OnKeyInput(int key,uint flags,Func<int,bool>? down=null)
+    {
+        bool up=(flags&1)!=0;
+        if(watchShortcut && key==bound?.Key)
+        {
+            MainKeyChanged(!up,down??Down);
+            if(hotkeyQueued)pendingKeyUp=up;
+        }
+        if(key==hold?.Key)hold.Input(key,up,Environment.TickCount64);
+    }
     internal bool HandleLocalKey(KeyEventArgs ev)
     {
         if(hold is not { IsMouse:false } current)return false;
@@ -208,15 +230,17 @@ internal sealed class Desktop : IDisposable
         }
         if(hotkeyQueued)return;
         hotkeyQueued=true;
+        pendingKeyUp=null;
         var shortcut=bound;
         source.Dispatcher.BeginInvoke(DispatcherPriority.Normal,()=>{
             hotkeyQueued=false;
             if(bound==shortcut && hold==null)fire(false);
+            pendingKeyUp=null;
         });
     }
     IntPtr Hook(IntPtr hwnd,int msg,IntPtr wParam,IntPtr lParam,ref bool handled)
     {
-        if(msg==0x00FF && hold?.RawKeyboard==true) // WM_INPUT
+        if(msg==0x00FF && keyboardEvents) // WM_INPUT
         {
             uint size=(uint)Marshal.SizeOf<KeyInput>();
             uint read=GetRawInputData(lParam,0x10000003,out var input,ref size,(uint)Marshal.SizeOf<RawHeader>());
@@ -254,6 +278,7 @@ internal sealed class Desktop : IDisposable
     public void Dispose()
     {
         shortcutTimer.Stop();
+        watchShortcut=false;
         ClearHold();
         bound=null;
         source.RemoveHook(Hook);
