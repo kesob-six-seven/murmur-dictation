@@ -151,11 +151,17 @@ internal sealed class Profile
     {
         if (!cleanUp) return text.Trim();
         // Keep this opt-in and conservative. Never send a transcript to another model.
-        text = Regex.Replace(text,@"(?i)(?<![\p{L}\p{N}])(?:uh+|um+|erm+)\b[, ]*","", RegexOptions.CultureInvariant);
-        text = Regex.Replace(text,@"(?i)[, ]*\bnew (line|paragraph)\b[,. ]*",m =>
+        text = Regex.Replace(text,@"(?i)(?<![\w-])(?:u+h+|u+m+|erm+|umm+h+)\b(?!-)[,.… \t]*","", RegexOptions.CultureInvariant);
+        text = Regex.Replace(text,@"(?i)[, \t]*\bnew[ \t]+(line|paragraph)\b[,. \t]*",m =>
             m.Groups[1].Value.Equals("line",StringComparison.OrdinalIgnoreCase) ? "\r\n" : "\r\n\r\n");
-        return Regex.Replace(Regex.Replace(text,@"[ \t]+"," "),@" +([.,!?])","$1").Trim();
+        text=Regex.Replace(Regex.Replace(text,@"[ \t]+"," "),@" +([.,!?;:])","$1").Trim();
+        text=Regex.Replace(text,@"(?<![\w./@])i(?=\s|$|[!?.,]|['’](?:m|ll|d|ve)\b)","I");
+        return SentenceCase(text);
     }
+
+    internal static string SentenceCase(string text) =>
+        Regex.Replace(text,@"(?m)(?:^|(?<=[.!?])\s+)[a-z](?![A-Z])",
+            match=>match.Value.ToUpperInvariant());
 }
 
 internal sealed class Vault(string path)

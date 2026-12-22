@@ -9,19 +9,31 @@ internal sealed partial class Shell
 {
     static string ModeDetail(WritingMode mode) => mode switch
     {
-        WritingMode.Clean=>"Remove English filler words and turn “new line” and “new paragraph” into line breaks.",
-        WritingMode.Notes=>"Clean up the transcript and put each sentence on a separate bullet.",
+        WritingMode.Clean=>"Remove fillers, fix capitalization and format spoken line breaks.",
+        WritingMode.Notes=>"Split sentences, semicolons and “next point” into bullets.",
         _=>"Keep the words and punctuation returned by your provider."
     };
 
     internal void PickMode()
     {
         if(IsBusy)return;
-        var contents=Col();
+        var sample=new TextBox{Text="Um, send the draft. check the dates.",MaxLength=500,
+            TextWrapping=TextWrapping.Wrap,MaxHeight=80,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        AutomationProperties.SetName(sample,"Style sample");
+        var contents=Col(Txt("Try a sample",13,Muted,true),sample.Gap(top:6,bottom:12));
         foreach(var mode in Enum.GetValues<WritingMode>())
         {
             bool current=data.Mode==mode;
-            var row=Col(Txt(mode.ToString(),15,current?Accent:Ink,true),Note(ModeDetail(mode)).Gap(top:4));
+            var example=Note("",14,Ink);
+            example.MaxHeight=84;
+            void Preview()
+            {
+                try {example.Text=Writing.Apply(data,sample.Text,mode);}
+                catch(UserError err){example.Text=err.Message;}
+            }
+            sample.TextChanged+=(_,_)=>Preview();
+            Preview();
+            var row=Col(Txt(mode.ToString(),15,current?Accent:Ink,true),Note(ModeDetail(mode)).Gap(top:3),example.Gap(top:6));
             var button=Btn(Pair(row.Gap(right:16),current?Icon("check",18,Accent):new Border()),()=>{
                 var previous=data.WritingStyle;
                 data.WritingStyle=mode;
@@ -33,8 +45,8 @@ internal sealed partial class Shell
             contents.Children.Add(button.Gap(bottom:4));
         }
         contents.Children.Add(Rule().Gap(top:10,bottom:14));
-        contents.Children.Add(Note("Styles run on this PC. Your corrections and snippets work in every style."));
-        Modal("Writing style",contents,width:462);
+        contents.Children.Add(Note("Choose a style for future dictations. This preview stays on your PC."));
+        Modal("Writing style",contents,width:512);
     }
 
     void PhrasePage(bool snippet)

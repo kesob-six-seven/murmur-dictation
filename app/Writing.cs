@@ -10,9 +10,10 @@ internal static class Writing
 {
     public static string Normalize(string phrase) => Regex.Replace(phrase.Trim(),@"\s+"," ");
 
-    public static string Apply(Profile data,string raw)
+    public static string Apply(Profile data,string raw) => Apply(data,raw,data.Mode);
+
+    internal static string Apply(Profile data,string raw,WritingMode mode)
     {
-        var mode=data.Mode;
         var text=Profile.Format(raw,mode!=WritingMode.Original);
         if(text.Length==0)return "";
         // A standalone spoken snippet should preserve its exact punctuation even if
@@ -24,8 +25,10 @@ internal static class Writing
 
         if(mode==WritingMode.Notes)
         {
-            var lines=Regex.Split(text,@"(?<=[.!?])\s+|(?<=[。！？])\s*|[\r\n]+");
-            text=string.Join("\r\n",lines.Where(line=>!string.IsNullOrWhiteSpace(line)).Select(line=>"• "+line.Trim()));
+            text=Regex.Replace(text,@"(?i)[, \t]*\b(?:new bullet(?: point)?|next point)\b[:,. \t]*","\n");
+            var lines=Regex.Split(text,@"(?<=[.!?])\s+|(?<=[。！？।])\s*|[;\r\n•]+");
+            text=string.Join("\r\n",lines.Select(line=>Regex.Replace(line.Trim(),@"^[-*]\s+",""))
+                .Where(line=>line.Length>0).Select(line=>"• "+Profile.SentenceCase(line)));
         }
         if(data.Corrections.Count+data.Snippets.Count==0)return text;
 

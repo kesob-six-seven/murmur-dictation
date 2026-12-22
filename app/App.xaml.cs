@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace Murmur;
 
@@ -13,6 +16,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
         if(Preview)return;
+        // On Windows on Arm the accelerated WPF renderer retained hundreds
+        // of MiB across page changes, even after hiding the window.
+        if(RuntimeInformation.OSArchitecture==Architecture.Arm64)
+            RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
         instance=new Mutex(true,@"Local\Murmur.Dictation.98ab14",out bool created);
         show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Murmur.Show.98ab14");
         if (!created)

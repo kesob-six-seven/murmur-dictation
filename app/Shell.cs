@@ -139,6 +139,7 @@ internal sealed partial class Shell : Window
             tray=new Forms.NotifyIcon{Text="Murmur",Icon=new System.Drawing.Icon(stream,32,32),ContextMenuStrip=menu,Visible=true};
             tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left) Dispatcher.Invoke(BringBack);};
             clock.Tick+=(_,_)=>{
+                if(!IsVisible || WindowState==WindowState.Minimized)return;
                 if (today!=DateTime.Today) { today=DateTime.Today; if(section is "Usage" or "Dictation") Refresh(); }
                 refreshGroqBars?.Invoke(DateTimeOffset.Now);
                 UpdateRemaining();

@@ -26,6 +26,37 @@ static class Program
     {
         var folder=Path.GetFullPath(".build/test-output");
         Directory.CreateDirectory(folder);
+        if(args.Contains("--memory-probe"))
+        {
+            if(args.Contains("--software"))RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
+            var probe=new App{Preview=true};
+            probe.InitializeComponent();
+            probe.ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            var window=new Shell(new Profile(),new Vault(Path.Combine(folder,"probe.dat")),true){
+                ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,
+                Left=SystemParameters.VirtualScreenLeft-1600,Top=0
+            };
+            void Report(string phase)
+            {
+                Pump(800);
+                using var proc=Process.GetCurrentProcess();
+                Console.WriteLine($"{phase} private {proc.PrivateMemorySize64/1048576} MiB, working set {proc.WorkingSet64/1048576} MiB, managed {GC.GetTotalMemory(false)/1048576} MiB");
+            }
+            window.Show();
+            Report("Open");
+            for(int i=0;i<10;i++){
+                window.Navigate("Settings");
+                Pump(60);
+                window.Navigate("Dictation");
+                Pump(60);
+            }
+            Report("After navigation");
+            window.WindowState=WindowState.Minimized;
+            window.Hide();
+            Report("Hidden");
+            window.Close();
+            return;
+        }
         var pcm=new byte[32000];
         for (int i=0;i<16000;i++)
             BitConverter.TryWriteBytes(pcm.AsSpan(i*2), (short)(2000*Math.Sin(2*Math.PI*440*i/16000)));
@@ -45,7 +76,8 @@ static class Program
         Check(Limit.Duration("1h2m3.5s250ms")==TimeSpan.FromSeconds(3723.75),"Reset parse");
         Check(Limit.Duration("2m59.56s")==TimeSpan.FromSeconds(179.56),"Fractional reset");
         Check(Limit.Duration("bad")==null && Limit.Duration("10h invalid")==null,"Invalid reset");
-        Check(Profile.Format(" Um, thanks new line hello  there. ",true)=="thanks\r\nhello there.","Cleanup");
+        Check(Profile.Format(" Um, thanks new line hello  there. ",true)=="Thanks\r\nHello there.","Cleanup");
+        Check(Profile.Format("Uhh... i’ll check. send it, new paragraph i agree!",true)=="I’ll check. Send it\r\n\r\nI agree!","Spoken formatting and capitalization");
         Check(Profile.Format("Um, new line",false)=="Um, new line","Verbatim");
         using var http=new HttpClient(new Fake());
         var client=new Transcriber(http);
@@ -78,7 +110,7 @@ static class Program
         saved.SetKey(provider,"another-test-key");
         Check(saved.Limits.Count==0,"Changed keys clear old limits");
         var local=new Profile{CleanUp=true};
-        Check(local.Mode==WritingMode.Clean && Writing.Apply(local,"Um, good morning")=="good morning","Legacy cleanup preference");
+        Check(local.Mode==WritingMode.Clean && Writing.Apply(local,"Um, good morning")=="Good morning","Legacy cleanup preference");
         local.WritingStyle=WritingMode.Original;
         local.Corrections.Add(new("open eye","OpenAI"));
         local.Corrections.Add(new("eye","I"));
@@ -91,7 +123,8 @@ static class Program
         Check(Writing.Apply(local,"MY SIGNATURE.")=="Regards,\r\nChris $1","Standalone multi-line expansion");
         Check(Writing.Apply(local,"Hello. Quote cost.")=="Hello. The total is $100.","Avoid duplicate punctuation");
         local.WritingStyle=WritingMode.Notes;
-        Check(Writing.Apply(local,"Um, try Open Eye. Review it!")=="• try OpenAI.\r\n• Review it!","Notes and dictionary");
+        Check(Writing.Apply(local,"Um, try Open Eye. Review it!")=="• Try OpenAI.\r\n• Review it!","Notes and dictionary");
+        Check(Writing.Apply(local,"first; second, next point third")=="• First\r\n• Second\r\n• Third","Spoken and written list boundaries");
         Check(Writing.Apply(local,"My signature!")=="Regards,\r\nChris $1","Standalone snippet remains exact in Notes");
         vault.Save(local);
         var reloaded=vault.Load();
@@ -554,6 +587,17 @@ static class Program
         p.SetKey(p.Active,"empty");
         var empty=await pipeline.Run(p,wave,1,destination,_=>throw new Exception("Delivered empty speech"),default);
         Check(empty=="" && p.History.Count==1,"Empty provider text ends quietly");
+        p.SetKey(p.Active,"styles");
+        p.KeepHistory=true;
+        foreach(var (mode,expected) in new[]{
+            (WritingMode.Original,"Um, send the draft. check the dates."),
+            (WritingMode.Clean,"Send the draft. Check the dates."),
+            (WritingMode.Notes,"• Send the draft.\r\n• Check the dates.")})
+        {
+            p.WritingStyle=mode;
+            var delivered=await pipeline.Run(p,wave,1,destination,_=>{},default);
+            Check(delivered==expected && p.History[0].Mode==mode && p.History[0].Text==expected,"Delivery and history for "+mode);
+        }
     }
     static async Task Network(Transcriber client,ArraySegment<byte> wave)
     {
@@ -606,7 +650,11 @@ static class Program
             result.Headers.Add("x-ratelimit-limit-requests","50");
             result.Headers.Add("x-ratelimit-reset-requests","1m23s");
             if (key=="limited") result.Headers.Add("Retry-After","15");
-            result.Content=new StringContent(key=="empty"?"{\"text\":\"\"}":"{\"text\":\" Success. \"}");
+            result.Content=new StringContent(key switch {
+                "empty"=>"{\"text\":\"\"}",
+                "styles"=>"{\"text\":\"Um, send the draft. check the dates.\"}",
+                _=>"{\"text\":\" Success. \"}"
+            });
             return result;
         }
     }

@@ -44,7 +44,7 @@ Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys w
 
 ## Personalize your text
 
-- Open the writing style selector beside the microphone on **Dictation**. **Original** keeps the provider’s wording. **Clean** removes common English fillers and converts “new line” and “new paragraph” into formatting. **Notes** adds a bullet for each sentence. Sentence splitting is local and may split abbreviations. Styles use no additional API calls.
+- Open the writing style selector beside the microphone on **Dictation**. Edit the sample to preview all three styles, then select one for future dictations. **Original** keeps the provider’s wording. **Clean** removes common English fillers, capitalizes sentence starts and turns “new line” and “new paragraph” into formatting. **Notes** also splits sentences, semicolons and “next point” into bullets. These are local formatting rules and use no additional API calls. They can split abbreviations and may leave already polished text unchanged.
 - In **Dictionary → Add correction**, enter a phrase that is often misheard and its preferred spelling. **Spelling hints** opens the vocabulary list from earlier versions. Only that hint list goes to the transcription provider with your audio.
 - Under **Snippets**, enter a spoken trigger and replacement text. For instance, “my signature” can expand into a multi-line sign-off. Say the trigger by itself to insert your saved text exactly.
 - After adding an entry, choose **Try a phrase** to preview the result without uploading anything. Corrections and snippets apply across all styles. They match whole phrases without case sensitivity, prefer the longest match, and don’t expand recursively. Expanded text goes to the clipboard and optionally to your active app and local history.
@@ -86,6 +86,8 @@ Set-Location murmur-dictation
 The first build needs internet access to restore the Windows runtime packs. Add `-TestOnly` to stop before publishing or `-StageOnly` to put a tested build in `.build\release` while the existing app is running. The script also supports a local SDK under `.build\dotnet` and an offline package cache under `.build\nuget` with `-Offline`.
 
 The test harness uses synthetic PCM, in-memory HTTP responses, a simulated destination, an isolated encrypted profile and off-screen WPF rendering. It does not need a provider key or microphone access. The Windows registration test briefly registers Ctrl + Alt + Shift with F21, F22 and F23 on hidden test windows. The build checks the executable machine type and writes both binaries and SHA-256 checksums to `dist`.
+
+The standalone builds use uncompressed assemblies to reduce private memory usage. On Windows on Arm, Murmur also uses software rendering. Compare the default WPF renderer against software rendering on the same machine with `dotnet run --project tests -c Release -- --memory-probe` and `dotnet run --project tests -c Release -- --memory-probe --software`. The probe uses an empty profile and reports process memory at startup, after repeated navigation, and after hiding the window.
 
 For a live check, test the microphone, dictate one short sentence into a blank text file, confirm it appears once, and inspect **Usage**. This sends the recording to your selected provider and may incur a charge.
 

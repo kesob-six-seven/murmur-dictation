@@ -16,7 +16,8 @@
     <ApplicationIcon Condition="Exists('Murmur.ico')">Murmur.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
+    <!-- Let the runtime map assemblies from disk instead of decompressing into private RAM. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <DebugType Condition="'$(PublishSingleFile)' != 'true'">embedded</DebugType>
     <DebugType Condition="'$(PublishSingleFile)' == 'true'">none</DebugType>
     <!-- WPF initializes DPI via the manifest. Windows Forms is only used for the tray. -->
