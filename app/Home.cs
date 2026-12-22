@@ -84,15 +84,15 @@ internal sealed partial class Shell
             new(Colors.Transparent,0),new(Colors.Black,.16),new(Colors.Black,.84),new(Colors.Transparent,1)},0);
         panel.Children.Add(ribbon);
         var ready=data.Key(data.Active).Length>0;
-        string title=recording!=null && desktop?.Holding==true?"Release to finish":
-            recording!=null?"Finish dictation":sending?"Cancel transcription":!ready?"Set up dictation":
+        string title=Capturing && desktop?.Holding==true?"Release to finish":
+            Capturing?"Finish dictation":sending?"Cancel transcription":!ready?"Set up dictation":
             data.Hold?"Hold to dictate":"Start dictation";
-        var icon=recording!=null?"stop":sending?"close":"mic";
-        string foreground=recording!=null?White:CanvasFill;
+        var icon=Capturing?"stop":sending?"close":"mic";
+        string foreground=Capturing?White:CanvasFill;
         bool holdButton=ready && data.Hold && !IsBusy;
         var start=Btn(Row(Icon(icon,20,foreground,2),Txt(title,15,foreground,true).Gap(9)),
-            holdButton?null:()=>{if(!ready) EditKey(data.Active);else if(sending && recording==null) CancelRecording();else Toggle(IntPtr.Zero);},
-            title,recording!=null?"#DB3E62":Ink,26).Center();
+            holdButton?null:()=>{if(!ready) EditKey(data.Active);else if(sending && !Capturing) CancelRecording();else Toggle(IntPtr.Zero);},
+            title,Capturing?"#DB3E62":Ink,26).Center();
         start.Height=49;
         start.Padding=new(25,0,25,0);
         if(holdButton)
@@ -110,9 +110,9 @@ internal sealed partial class Shell
             StartHold(IntPtr.Zero,KeyInterop.VirtualKeyFromKey(ev.Key));
         };
         FrameworkElement hint;
-        if(recording!=null)
+        if(Capturing)
         {
-            elapsed=Txt("Listening    0:00 / 12:00",13,Ink,true);
+            elapsed=Txt(opening!=null?"Opening microphone…":"Listening    0:00 / 12:00",13,Ink,true);
             hint=Row(elapsed,Link("Cancel",CancelRecording,Muted).Gap(10));
         }
         else if(sending)hint=Txt("Transcribing…",13,Muted);

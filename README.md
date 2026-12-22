@@ -23,7 +23,9 @@
 
 You can start another dictation with the shortcut while a previous clip is transcribing. Murmur processes finished clips in order. Esc cancels the active recording. If only transcription is in progress, Esc cancels the current request and discards queued clips.
 
-Minimize to keep the shortcut active in the tray. While you dictate outside Murmur, a small waveform appears at the bottom of the screen. It lets clicks pass through and disappears when recording stops. Silent recordings and brief taps are discarded locally. There are no follow-up popups. Check **Dictation** for microphone or provider errors.
+Minimize to keep the shortcut active in the tray. While you dictate outside Murmur, the waveform appears as the microphone opens and moves when audio arrives. It lets clicks pass through and disappears when recording stops. Silent recordings and brief taps are discarded locally. There are no follow-up popups. Check **Dictation** for microphone or provider errors.
+
+With hold mode enabled, Murmur checks the registered main key every 20 ms as a backup to Windows hotkey notifications. On a new press it checks that the modifiers match exactly. These checks run locally and do not store keystrokes. The microphone opens only when you start dictation or a microphone test.
 
 Click the tray icon to reopen. Closing the main window quits Murmur. Use the provider control at the bottom left to change the active model.
 

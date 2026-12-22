@@ -85,6 +85,7 @@ internal sealed partial class Shell : Window
         StateChanged+=(_,_)=>
         {
             if(WindowState==WindowState.Minimized && tray!=null && data.Tray) Hide();
+            if(WindowState!=WindowState.Minimized && deferredRefresh && IsVisible)Refresh();
         };
         root.SizeChanged+=(_,_)=>{
             FitWave();
@@ -124,6 +125,7 @@ internal sealed partial class Shell : Window
         SourceInitialized+=(_,_)=>
         {
             desktop=new(this,data.Hotkey,cancel=>Hotkey(cancel));
+            desktop.WatchShortcut(data.Hold);
             if(!desktop.Bound) Notify("Shortcut in use. Choose another in Settings.",true);
         };
         Loaded+=(_,_)=>
@@ -142,6 +144,11 @@ internal sealed partial class Shell : Window
                 UpdateRemaining();
             };
             clock.Start();
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,()=>{
+                if(closing)return;
+                hud??=new Capsule();
+                new WindowInteropHelper(hud).EnsureHandle();
+            });
         };
         Closed+=(_,_)=>
         {
@@ -158,9 +165,9 @@ internal sealed partial class Shell : Window
 
     public void BringBack()
     {
-        if(!IsVisible && IsBusy && section=="Dictation")Refresh();
         Show();
         if(WindowState==WindowState.Minimized) WindowState=WindowState.Normal;
+        if(deferredRefresh)Refresh();
         Activate();
     }
     void Notify(string message,bool error=false)
@@ -231,8 +238,15 @@ internal sealed partial class Shell : Window
         Refresh();
         scroll.ScrollToHome();
     }
+    bool deferredRefresh;
+    void RefreshDictation()
+    {
+        if(!IsVisible || WindowState==WindowState.Minimized){deferredRefresh=true;return;}
+        Refresh();
+    }
     void Refresh()
     {
+        deferredRefresh=false;
         page.Children.Clear();
         refreshGroqBars=null;
         remainingLabel=null; remainingDetail=null; ribbon=null; wavePanel=null; elapsed=null;

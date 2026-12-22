@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Murmur;
 
-// WAVE_MAPPER picks the Windows default input. Polling completed buffers from
-// the UI thread keeps all waveIn calls, including reset and close, serialized.
+// The opening worker owns the device until setup finishes. Only the UI
+// thread reads, resets and closes a recorder after that handoff.
 internal sealed class Recorder : IDisposable
 {
     public const int MaxSeconds = 12 * 60;
@@ -72,25 +72,31 @@ internal sealed class Recorder : IDisposable
         if (error != 0)
             throw new UserError("Microphone unavailable. Check your input and Windows microphone permissions.");
     }
-    public Recorder(string input)
+    public Recorder(string input,CancellationToken token=default)
     {
         uint id = uint.MaxValue;
         if (input.Length!=0)
             id = Inputs().Where(x=>x.Name==input).Select(x=>x.Id).DefaultIfEmpty(uint.MaxValue-1).First();
         if (id==uint.MaxValue-1) throw new UserError("That microphone is disconnected. Select another input.");
         var format = new Format { Tag=1, Channels=1, Rate=16000, Bytes=BytesPerSecond, Align=2, Bits=16 };
+        token.ThrowIfCancellationRequested();
         Check(waveInOpen(out device,id,ref format,IntPtr.Zero,IntPtr.Zero,0));
         try
         {
             for (int i=0;i<32;i++)
             {
+                token.ThrowIfCancellationRequested();
                 var ptr = Marshal.AllocHGlobal(HeaderSize+BufferSize);
                 buffers.Add(ptr);
                 Marshal.StructureToPtr(new Header { Data=ptr+HeaderSize,Size=BufferSize },ptr,false);
                 Check(waveInPrepareHeader(device,ptr,HeaderSize));
                 Check(waveInAddBuffer(device,ptr,HeaderSize));
                 // Start with 200 ms queued. Prepare the other buffers while capturing.
-                if(i==3)Check(waveInStart(device));
+                if(i==3)
+                {
+                    token.ThrowIfCancellationRequested();
+                    Check(waveInStart(device));
+                }
             }
         }
         catch { Dispose(); throw; }

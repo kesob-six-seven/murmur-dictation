@@ -62,6 +62,26 @@ internal sealed class Desktop : IDisposable
     readonly IntPtr handle;
     readonly HwndSource source;
     readonly Action<bool> fire;
+    readonly DispatcherTimer shortcutTimer=new(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(20)};
+    bool mainDown;
+    bool watchShortcut;
+    public void WatchShortcut(bool enabled)
+    {
+        watchShortcut=enabled;
+        mainDown=bound!=null && Down((int)bound.Key);
+        shortcutTimer.IsEnabled=enabled && bound!=null;
+    }
+    // Recover a missing WM_HOTKEY without tracking unrelated keyboard input.
+    // Require a fresh main-key press and an exact modifier match.
+    internal void SampleShortcut(Func<int,bool> down)
+    {
+        if(!watchShortcut || bound==null)return;
+        bool previous=mainDown;
+        mainDown=down((int)bound.Key);
+        if(!mainDown || previous || hold!=null || hotkeyQueued)return;
+        uint mods=(down(18)?1u:0)|(down(17)?2u:0)|(down(16)?4u:0)|(down(91)||down(92)?8u:0);
+        if(mods==bound.Modifiers)ShortcutPressed();
+    }
     public bool Bound => bound!=null;
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr w,int id,uint mods,uint key);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr w,int id);
@@ -91,6 +111,7 @@ internal sealed class Desktop : IDisposable
         handle = new WindowInteropHelper(window).EnsureHandle();
         source = HwndSource.FromHwnd(handle)!;
         source.AddHook(Hook);
+        shortcutTimer.Tick+=(_,_)=>SampleShortcut(Down);
         holdTimer.Tick+=(_,_)=>CheckRelease();
         Bind(shortcut);
     }
@@ -105,6 +126,7 @@ internal sealed class Desktop : IDisposable
         if (Bound) UnregisterHotKey(handle,toggleId);
         bound=shortcut;
         toggleId=next;
+        WatchShortcut(watchShortcut);
         return true;
     }
     public bool ListenForCancel(bool enable) => enable ? RegisterHotKey(handle,EscapeId,0x4000,27)
@@ -177,6 +199,7 @@ internal sealed class Desktop : IDisposable
     internal void ShortcutPressed()
     {
         if(bound==null)return;
+        mainDown=true;
         if(hold!=null)
         {
             // Consume repeats here, before a queued action can outlive its hold.
@@ -230,6 +253,7 @@ internal sealed class Desktop : IDisposable
     static bool ModifiersDown() => Down(16)||Down(17)||Down(18)||Down(91)||Down(92);
     public void Dispose()
     {
+        shortcutTimer.Stop();
         ClearHold();
         bound=null;
         source.RemoveHook(Hook);

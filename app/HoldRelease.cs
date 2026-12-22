@@ -37,7 +37,7 @@ internal sealed class HoldRelease(int key, bool rawKeyboard, Action<bool> comple
         missingSince??=now;
         // Some keyboards send break/make pairs during repeat. Give the
         // matching down event a chance to retract the tentative key-up.
-        if(upAt is long up)return IsMouse || now-Math.Max(up,missingSince.Value)>=80;
+        if(upAt is long up)return IsMouse || now-Math.Max(up,missingSince.Value)>=48;
 
         // GetAsyncKeyState can report zero for a registered hotkey. When
         // raw input is available, allow even the slowest first repeat to

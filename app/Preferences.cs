@@ -48,6 +48,7 @@ internal sealed partial class Shell
         if(IsBusy)return;
         data.Hold=!data.Hold;
         if(!Save()){data.Hold=!data.Hold;return;}
+        desktop?.WatchShortcut(data.Hold);
         Refresh();
     }
     void Settings()

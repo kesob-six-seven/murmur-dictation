@@ -14,10 +14,13 @@ internal sealed partial class Shell
     readonly DispatcherTimer captureTimer=new(){Interval=TimeSpan.FromMilliseconds(47)};
     readonly Stopwatch watch=new();
     Recorder? recording;
+    CancellationTokenSource? opening;
+    bool Capturing => opening!=null || recording!=null;
+    internal Func<string,CancellationToken,Recorder> OpenMic {get;init;}=static (input,token)=>new Recorder(input,token);
     readonly Queue<(ArraySegment<byte> Wave,double Seconds,IntPtr Target)> uploads=new();
     internal Dictation Transcription { get; init; }=Dictation.Live;
     bool sending => request!=null;
-    bool IsBusy => recording!=null || sending;
+    bool IsBusy => Capturing || sending;
     IntPtr target;
     Capsule? hud;
     CancellationTokenSource? request;
@@ -40,7 +43,7 @@ internal sealed partial class Shell
     }
     void StartHold(IntPtr destination,int key)
     {
-        if(recording!=null || desktop==null || !desktop.BeginHold(key,observed=>{
+        if(Capturing || desktop==null || !desktop.BeginHold(key,observed=>{
             if(observed)Finish();
             else CancelRecording();
         }))return;
@@ -48,41 +51,54 @@ internal sealed partial class Shell
         if(key is 1 or 2)Mouse.Capture(this);
         StartRecording(destination);
     }
-    void Toggle(IntPtr destination,bool trayStart=false)
+    internal void Toggle(IntPtr destination,bool trayStart=false)
     {
-        if (recording!=null){ Finish();return; }
+        if (Capturing){ Finish();return; }
         StartRecording(destination,trayStart);
     }
-    void StartRecording(IntPtr destination,bool trayStart=false)
+    async void StartRecording(IntPtr destination,bool trayStart=false)
     {
         bool external=trayStart || destination!=IntPtr.Zero || !IsActive;
         dictationError=null;
         target=destination;
-        try {recording=new Recorder(data.Microphone);}
-        catch(UserError err)
+        using var setup=new CancellationTokenSource();
+        opening=setup;
+        var input=data.Microphone;
+        var token=setup.Token;
+        var ready=Task.Run(()=>OpenMic(input,token),token);
+        if(!sending)desktop?.ListenForCancel(true);
+        Deactivated+=ShowOnBlur;
+        if(external || section!="Dictation") DisplayHud();
+        if(section!="Dictation")scroll.IsEnabled=false;
+        else RefreshDictation();
+        try
         {
-            StopMic();
-            dictationError=err.Message;
-            if(section=="Dictation")Refresh();
+            var mic=await ready;
+            // A release, Esc or another press may have won the race with
+            // waveInOpen. Never attach a late device to another session.
+            if(opening!=setup){mic.Dispose();return;}
+            recording=mic;
+            opening=null;
+        }
+        catch(Exception err)
+        {
+            if(opening!=setup)return;
+            dictationError=err is UserError ? err.Message : "Could not open the microphone. Check your input in Settings.";
+            CancelRecording();
             return;
         }
-        if(!sending)desktop?.ListenForCancel(true);
         watch.Restart();
         captureTimer.Tick+=Capture;
         captureTimer.Start();
-        if (external || section!="Dictation") DisplayHud();
-        if(section!="Dictation")scroll.IsEnabled=false;
-        else if(IsVisible)Refresh();
-        Deactivated+=ShowOnBlur;
     }
     void DisplayHud()
     {
-        hud??=new Capsule();
+        hud??=new Capsule{Preview=desktop==null};
         hud.Start();
     }
     void ShowOnBlur(object? sender,EventArgs args)
     {
-        if (recording==null) return;
+        if (!Capturing) return;
         DisplayHud();
     }
     void Capture(object? sender, EventArgs args)
@@ -104,6 +120,9 @@ internal sealed partial class Shell
     }
     void StopMic()
     {
+        var setup=opening;
+        opening=null;
+        setup?.Cancel();
         if(hud?.IsVisible==true)hud.Hide();
         Deactivated-=ShowOnBlur;
         desktop?.CancelHold();
@@ -117,7 +136,7 @@ internal sealed partial class Shell
     void CancelRecording()
     {
         if(!IsBusy)return;
-        if(recording==null || closing)
+        if(!Capturing || closing)
         {
             uploads.Clear();
             request?.Cancel();
@@ -125,12 +144,14 @@ internal sealed partial class Shell
         StopMic();
         if(!sending)desktop?.ListenForCancel(false);
         scroll.IsEnabled=!sending || section=="Dictation";
-        if(!closing && section=="Dictation")Refresh();
+        if(!closing && section=="Dictation")RefreshDictation();
     }
 
     void Finish()
     {
+        if(opening!=null){CancelRecording();return;}
         if(recording==null)return;
+        if(hud?.IsVisible==true)hud.Hide();
         ArraySegment<byte> wave=default;
         double seconds=0;
         try
@@ -171,7 +192,7 @@ internal sealed partial class Shell
             finally { request=null; }
             if(!closing && !Save(notify:false))dictationError="Could not save the profile. Check disk access.";
         }
-        if(!closing && recording==null)RefreshSession();
+        if(!closing && !Capturing)RefreshSession();
     }
     void RefreshSession()
     {
@@ -180,7 +201,7 @@ internal sealed partial class Shell
             desktop?.ListenForCancel(false);
             scroll.IsEnabled=true;
         }
-        if(section!="Dictionary" && (!sending || section=="Dictation"))Refresh();
+        if(section!="Dictionary" && (!sending || section=="Dictation"))RefreshDictation();
     }
 }
 

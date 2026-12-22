@@ -122,6 +122,24 @@ static class Program
         Pump(150);
         Check(destinations.SequenceEqual(new IntPtr[]{41,43}),"Back-to-back clips retain order and targets, skipping silence");
         queuedShell.Close();
+        using var started=new AutoResetEvent(false);
+        using var stopped=new AutoResetEvent(false);
+        var slow=new Shell(queuedProfile,vault,true){
+            OpenMic=(_,token)=>{
+                started.Set();
+                if(token.WaitHandle.WaitOne(2000))stopped.Set();
+                throw new UserError("Simulated slow device");
+            }
+        };
+        for(int i=0;i<2;i++)
+        {
+            slow.Dispatcher.Invoke(()=>slow.Toggle(IntPtr.Zero),DispatcherPriority.Normal);
+            Check(started.WaitOne(1000),"Microphone opening starts without blocking the dispatcher");
+            slow.Dispatcher.Invoke(()=>slow.Toggle(IntPtr.Zero),DispatcherPriority.Normal);
+            Check(stopped.WaitOne(1000),"Release during device startup cancels only that attempt");
+        }
+        Pump(80);
+        slow.Close();
         var hud=new Capsule{Preview=true};
         Check(!hud.IsHitTestVisible && !hud.Focusable && !hud.ShowActivated && !hud.ShowInTaskbar,
             "The recording indicator leaves focus and clicks with the target app");
@@ -224,6 +242,22 @@ static class Program
                 Check(first.HandleLocalKey(LocalKey(Key.F23,Keyboard.PreviewKeyUpEvent)),"Local key-up reaches the hold");
                 Pump(200);
                 Check(releases==2 && !first.Holding,"Local key-up finishes once without a raw release");
+                first.WatchShortcut(true);
+                first.SampleShortcut(_=>false);
+                first.SampleShortcut(k=>k is 134 or 16);
+                first.SampleShortcut(k=>k is 134 or 16 or 17 or 18);
+                Pump(40);
+                Check(presses==2,"No fallback for partial modifiers or a previously held key");
+                first.SampleShortcut(_=>false);
+                first.SampleShortcut(k=>k is 134 or 16 or 17 or 18);
+                Pump(40);
+                Check(presses==3,"Recover a missed hotkey with the test window hidden");
+                first.SampleShortcut(_=>false);
+                first.SampleShortcut(k=>k is 134 or 16 or 17 or 18);
+                first.ShortcutPressed();
+                Pump(40);
+                Check(presses==4,"Native and fallback activation coalesce");
+                first.WatchShortcut(false);
             }
             second.Close();
             other.Close();
@@ -471,8 +505,8 @@ static class Program
         Check(!arrow.Released(false,12210),"A stale break plus a momentary polling gap cannot end the hold");
         arrow.Input(39,false,12240);
         arrow.Input(39,true,12400);
-        arrow.Input(39,true,12460);
-        Check(!arrow.Released(false,12460) && arrow.Released(false,12490),"Repeated breaks do not postpone a real release");
+        arrow.Input(39,true,12430);
+        Check(!arrow.Released(false,12440) && arrow.Released(false,12460),"Repeated breaks do not postpone a real release");
         arrow.Complete();
         arrow.Complete();
         Check(releases==1,"Complete once");
