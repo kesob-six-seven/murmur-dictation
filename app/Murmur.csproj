@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <RuntimeIdentifiers>win-arm64;win-x64</RuntimeIdentifiers>
-    <Version>0.4.6</Version>
+    <Version>0.4.7</Version>
     <Copyright>Copyright (c) 2026 kesob-six-seven and Murmur contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/kesob-six-seven/murmur-dictation</RepositoryUrl>

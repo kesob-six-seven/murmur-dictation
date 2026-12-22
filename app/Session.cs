@@ -200,8 +200,8 @@ internal sealed class Capsule : Window
         Background=Brushes.Transparent;
         ShowActivated=ShowInTaskbar=Focusable=IsHitTestVisible=false;
         Topmost=true;
-        Width=245;
-        Height=98;
+        Width=100;
+        Height=40;
         Content=waveform;
         SourceInitialized+=(_,_)=>
         {

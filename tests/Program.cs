@@ -126,8 +126,8 @@ static class Program
         Check(!hud.IsHitTestVisible && !hud.Focusable && !hud.ShowActivated && !hud.ShowInTaskbar,
             "The recording indicator leaves focus and clicks with the target app");
         var indicator=(FrameworkElement)hud.Content;
-        Check(hud.Width==245 && hud.Height==98 && VisualTreeHelper.GetChildrenCount(indicator)==0,
-            "A single 245 × 98 waveform without text or controls");
+        Check(hud.Width==100 && hud.Height==40 && VisualTreeHelper.GetChildrenCount(indicator)==0,
+            "A single 100 × 40 waveform without text or controls");
         byte[] RenderIndicator(string name)
         {
             var size=new Size(hud.Width,hud.Height);

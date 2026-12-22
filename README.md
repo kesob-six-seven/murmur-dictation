@@ -19,7 +19,7 @@
 
 ### Dictate from the tray
 
-<img src="docs/images/recording.png" alt="The waveform shown while recording" width="245" height="98">
+<img src="docs/images/recording.png" alt="The waveform shown while recording" width="100" height="40">
 
 You can start another dictation with the shortcut while a previous clip is transcribing. Murmur processes finished clips in order. Esc cancels the active recording. If only transcription is in progress, Esc cancels the current request and discards queued clips.
 
