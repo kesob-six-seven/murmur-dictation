@@ -1,0 +1,31 @@
+name: macOS build
+on:
+  push:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: cd mac && swift test 2>&1 | tee ../test.log
+      - name: Build app
+        run: mac/build.sh 2>&1 | tee build.log
+      - name: Launch check and screenshots
+        run: mac/dist/Murmur.app/Contents/MacOS/Murmur --snapshot "$PWD/shots"
+      - name: Report errors
+        if: failure()
+        run: grep -h -E 'error:|error |failed' test.log build.log | sort -u | head -9 | while read -r line; do echo "::error::$line"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: murmur-macos
+          path: |
+            mac/dist/Murmur-macOS.zip
+            mac/dist/SHA256SUMS-macOS.txt
+            shots

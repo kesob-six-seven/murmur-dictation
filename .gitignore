@@ -17,3 +17,5 @@ dist/
 *.pubxml
 *.suo
 TestResults/
+mac/.build/
+mac/dist/
