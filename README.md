@@ -1,14 +1,54 @@
-# Murmur
+<div align="center">
 
-**An open-source alternative to Wispr Flow for Windows.** Hold a shortcut, speak, and release to paste your words into the app you’re using. Choose from 24 shortcuts, teach Murmur how to spell names, and turn spoken phrases into reusable snippets.
+<img src="docs/images/hero.png" alt="Murmur's dictation screen with the recording waveform" width="900">
 
-[Download for Intel or AMD](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-x64.exe) · [Download for Windows on Arm](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-arm64.exe) · [Releases and checksums](https://github.com/kesob-six-seven/murmur-dictation/releases/latest)
+**An open-source alternative to Wispr Flow for Windows.**<br>
+Hold to dictate in any app, using your own Groq or OpenAI key.
 
-**You’ll need an internet connection and your own Groq or OpenAI API key.** Murmur sends audio directly to your chosen provider for transcription. Provider limits and charges may apply. Corrections, snippets, and formatting run on your PC.
+[![Latest release](https://img.shields.io/github/v/release/kesob-six-seven/murmur-dictation?color=8b7cf6)](https://github.com/kesob-six-seven/murmur-dictation/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platform: Windows x64 and Arm64](https://img.shields.io/badge/Windows-x64%20%7C%20Arm64-0078d4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 
-![Murmur showing the hold-to-talk shortcut, microphone settings, and a sample dictation](docs/images/dictation.png)
+### [⬇ Download for Intel / AMD](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-x64.exe) &nbsp;·&nbsp; [⬇ Download for Windows on Arm](https://github.com/kesob-six-seven/murmur-dictation/releases/latest/download/Murmur-arm64.exe)
 
-## Get started
+[Releases and checksums](https://github.com/kesob-six-seven/murmur-dictation/releases/latest)
+
+</div>
+
+> [!NOTE]
+> You’ll need an internet connection and your own Groq or OpenAI API key. Murmur sends audio directly to your chosen provider for transcription. Provider limits and charges may apply. Corrections, snippets, and formatting run on your PC.
+
+## Features
+
+| | |
+|---|---|
+| 🎙️ **Dictate anywhere** | Press or hold a shortcut, speak, and the text is pasted into your app |
+| ⌨️ **Your shortcut** | 24 presets, or record your own |
+| 📖 **Dictionary** | Teach Murmur how to spell names and terms |
+| ✂️ **Snippets** | Turn a spoken phrase into reusable text |
+| ✍️ **Writing styles** | Original, Clean or Notes, formatted on your PC |
+| 📊 **Usage tracking** | See estimated Groq audio minutes left and set a monthly budget |
+| 🔒 **Encrypted locally** | Keys, settings and history use Windows data protection |
+
+## Screenshots
+
+| Writing styles | Shortcuts |
+|:---:|:---:|
+| ![Writing style selector](docs/images/styles.png) | ![Shortcut editor](docs/images/shortcuts.png) |
+| **History** | **Snippets** |
+| ![Searchable dictation history](docs/images/history.png) | ![Saved snippets](docs/images/snippets.png) |
+
+<p align="center"><img src="docs/images/settings.png" alt="Settings screen" width="640"></p>
+
+## Quick start
+
+1. Download **Murmur-x64.exe** (Intel or AMD) or **Murmur-arm64.exe** (Windows on Arm) and open it.
+2. Select **Set up dictation**, paste a [Groq](https://console.groq.com/keys) or [OpenAI](https://platform.openai.com/api-keys) key, then choose **Save and use**.
+3. Click into any text field, press **Ctrl + Alt + Space**, speak, and press it again.
+
+<details>
+<summary><b>Full setup guide</b></summary>
 
 1. Download and open **Murmur-x64.exe** for an Intel or AMD PC or **Murmur-arm64.exe** for Windows on Arm. Both are unsigned standalone builds with the .NET runtime included. To update, quit Murmur from the tray before replacing the executable. Your profile stays in place.
 2. Select **Set up dictation**. Choose [Groq](https://console.groq.com/keys) or [OpenAI](https://platform.openai.com/api-keys), then paste a key from that provider. **Test key** checks access to the selected model without sending audio. It requires permission to read model details. Choose **Save and use** to make that provider active.
@@ -17,7 +57,10 @@
 5. Turn on **Hold to talk** under the mic or in **Settings**. Hold your shortcut while you speak, then release the main key to transcribe. For **Shift + →**, you can let go of Shift while keeping → down. Murmur ignores repeats and briefly checks that the key stays up before finishing. **Esc** cancels without transcribing. Release the key before starting another recording.
 6. In the main window, press and hold **Hold to dictate** with the mouse, or focus the button and hold **Space** or **Enter**. Release to finish, even if the pointer has moved off the button. With hold mode off, click **Start dictation**, then **Finish dictation**. Either way the button copies the result. Use **Ctrl + V** where you want it. You can also copy a saved transcript from **History**.
 
-### Dictate from the tray
+</details>
+
+<details>
+<summary><b>Tray, hold mode and startup</b></summary>
 
 <img src="docs/images/recording.png" alt="The waveform shown while recording" width="100" height="40">
 
@@ -31,18 +74,13 @@ Click the tray icon to reopen. Closing the main window quits Murmur. Use the pro
 
 To start in the tray at sign-in, create a Windows shortcut to the executable, append ` --tray` after the quoted path in **Target**, and place that shortcut in your user Startup folder (`shell:startup`). Remove the shortcut to turn off automatic startup. Launching the executable normally reopens the window.
 
+</details>
+
 ## Choose your shortcut
 
 In **Settings → Global shortcut**, click the displayed keys. Press the combination you want or choose one of 24 presets, then select **Save shortcut**. The presets include F4 through F11, Ctrl + Space, Shift + → and several combinations with F9. **Esc** stops listening for a combination, **Cancel** discards the edit and **Use default** selects Ctrl + Alt + Space.
 
 Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys work too, including F8, F9 and F10. A single letter will trigger dictation when you type that letter in another app. Windows can reserve shortcuts or assign them to other apps. If registration fails, your previous binding stays in place. Esc cancels dictation and Ctrl + V is reserved for pasting.
-
-<details>
-<summary>See all 24 shortcut presets</summary>
-
-![Custom shortcut editor](docs/images/shortcuts.png)
-
-</details>
 
 ## Personalize your text
 
@@ -51,14 +89,10 @@ Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys w
 - Under **Snippets**, enter a spoken trigger and replacement text. For instance, “my signature” can expand into a multi-line sign-off. Say the trigger by itself to insert your saved text exactly.
 - After adding an entry, choose **Try a phrase** to preview the result without uploading anything. Corrections and snippets apply across all styles. They match whole phrases without case sensitivity, prefer the longest match, and don’t expand recursively. Expanded text goes to the clipboard and optionally to your active app and local history.
 
+## More details
+
 <details>
-<summary>See the writing style selector</summary>
-
-![Original, Clean and Notes writing styles](docs/images/styles.png)
-
-</details>
-
-## What you can adjust
+<summary><b>What you can adjust</b></summary>
 
 - **Settings** offers hold-to-talk, keyboard shortcut alternatives, clipboard-only output, optional English filler removal and spoken line breaks, microphone input, language, history and tray preferences.
 - **Dictation → Groq audio** estimates minutes left over the last hour and last 24 hours. Purple shows remaining time. As each dictation ages out, the bar refills automatically. The defaults follow [Groq’s free Whisper limits](https://console.groq.com/docs/rate-limits) of 30 minutes per hour and 120 minutes per day. Use **Edit limits** to match [your Groq plan](https://console.groq.com/settings/limits).
@@ -67,7 +101,10 @@ Use one main key with any combination of Ctrl, Alt, Shift and Win. Single keys w
 - **Set a budget** tracks minutes remaining for each provider on this PC over the current calendar month. Only successful requests count toward local totals. Changing the key keeps these totals and clears the old key’s rate limits. This optional budget does not stop requests. Billing credits, minimum charges and other quotas are separate. Check the provider dashboard for those.
 - Groq supports [Whisper Large v3 Turbo and Whisper Large v3](https://console.groq.com/docs/speech-to-text). OpenAI uses [GPT Transcribe](https://developers.openai.com/api/docs/guides/speech-to-text). Provider access and charges depend on your account.
 
-## Data and limits
+</details>
+
+<details>
+<summary><b>Data, privacy and limits</b></summary>
 
 When recording begins, Murmur may send a HEAD request to the selected provider to open the connection early. The provider can see your IP address and request timing even if you cancel. This request contains no API key, audio or dictionary entries. Murmur trims nearly silent edges before uploading a completed dictation, keeping 200 ms of padding on either side and all pauses within speech.
 
@@ -77,7 +114,10 @@ Murmur uses Windows data protection for the current account to encrypt API keys,
 
 Auto-paste checks the foreground window, not individual text fields. Keep the intended field focused while transcribing. Some apps block simulated paste or require higher privileges. Use the clipboard instead. The shortcut works only while Murmur is running. Starting at sign-in is optional.
 
-## Build and verify
+</details>
+
+<details>
+<summary><b>Build and verify</b></summary>
 
 On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and run these commands in PowerShell.
 
@@ -96,6 +136,8 @@ Run `dotnet run --project tests -c Release -- --shortcut-probe` to try **Shift +
 The standalone builds use uncompressed assemblies to reduce private memory usage. On Windows on Arm, Murmur also uses software rendering. Compare the default WPF renderer against software rendering on the same machine with `dotnet run --project tests -c Release -- --memory-probe` and `dotnet run --project tests -c Release -- --memory-probe --software`. The probe uses an empty profile and reports process memory at startup, after repeated navigation, and after hiding the window.
 
 For a live check, test the microphone, dictate one short sentence into a blank text file, confirm it appears once, and inspect **Usage**. This sends the recording to your selected provider and may incur a charge.
+
+</details>
 
 ## License
 
