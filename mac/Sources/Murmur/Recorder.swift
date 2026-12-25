@@ -40,7 +40,9 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
             _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: $0.count, destination: $0.baseAddress!)
         }
         samples += chunk
-        let rms = (chunk.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(chunk.count)).squareRoot() / 32768
+        var sum: Double = 0
+        for sample in chunk { let v = Double(sample); sum += v * v }
+        let rms: Double = (sum / Double(chunk.count)).squareRoot() / 32768
         peak = max(peak, rms)
         let level = min(1, (rms * 5).squareRoot())
         DispatchQueue.main.async { self.onLevel?(level) }

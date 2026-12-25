@@ -88,9 +88,11 @@ struct RibbonView: View {
                 for line in 0..<14 {
                     var path = Path()
                     for x in stride(from: 0.0, through: size.width, by: 4) {
-                        let u = x / size.width
-                        let y = size.height / 2 + sin(u * 14 + Double(line) * 0.22 + t * 1.3) * sin(u * .pi)
-                            * size.height * (0.16 + 0.28 * level) * (1 - Double(line) / 30)
+                        let u: Double = x / size.width
+                        let phase: Double = u * 14 + Double(line) * 0.22 + t * 1.3
+                        let envelope: Double = sin(u * .pi) * (0.16 + 0.28 * level)
+                        let fade: Double = 1 - Double(line) / 30
+                        let y: Double = size.height / 2 + sin(phase) * envelope * size.height * fade
                         if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
                     }
                     g.stroke(path, with: .linearGradient(Gradient(colors: colors), startPoint: .zero,
