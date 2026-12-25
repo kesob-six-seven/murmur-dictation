@@ -19,7 +19,9 @@ Hold to dictate in any app, using your own Groq or OpenAI key.
 > [!NOTE]
 > You’ll need an internet connection and your own Groq or OpenAI API key. Murmur sends audio directly to your chosen provider for transcription. Provider limits and charges may apply. Corrections, snippets, and formatting run on your PC.
 
-## Mac (beta)
+## Mac (untested beta)
+
+Nobody has tried this build on a real Mac yet, so the microphone, shortcut and auto-paste may not work.
 
 [⬇ Download for Mac](https://github.com/kesob-six-seven/murmur-dictation/releases/download/v0.4.7/Murmur-macOS.zip) · macOS 13 or later, Apple silicon and Intel
 
