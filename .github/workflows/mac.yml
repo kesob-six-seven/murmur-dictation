@@ -22,14 +22,20 @@ jobs:
       - name: Report errors
         if: failure()
         run: grep -h -E 'error:|error |failed' test.log build.log | sort -u | head -9 | while read -r line; do echo "::error::$line"; done
-      - name: Save screenshots to the branch
-        if: github.ref == 'refs/heads/mac-port'
+      - name: Publish to the v0.4.7 release
+        if: github.ref == 'refs/heads/mac-port' && contains(github.event.head_commit.message, '[publish-mac]')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p mac-shots && cp shots/*.png mac-shots/
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add mac-shots
-          git diff --cached --quiet || { git commit -qm 'Add Mac screenshots from CI' && git push -q origin HEAD:mac-port; }
+          gh release upload v0.4.7 mac/dist/Murmur-macOS.zip mac/dist/SHA256SUMS-macOS.txt
+          gh release view v0.4.7 --json body --jq .body > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ## Mac (untested beta)
+
+          `Murmur-macOS.zip` is for macOS 13 or later, Apple silicon and Intel. It builds and passes its automated tests, but **nobody has tried it on a real Mac yet**, so the microphone, shortcut and auto-paste may not work. It is not notarized: after the first blocked launch, choose **System Settings → Privacy & Security → Open Anyway**. It was built from newer code than this release's tag, in the `mac/` folder on `main`.
+          NOTES
+          gh release edit v0.4.7 --notes-file notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: murmur-macos
