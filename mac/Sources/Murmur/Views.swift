@@ -115,8 +115,9 @@ struct HomePage: View {
         }
         RibbonView(level: model.level)
         VStack(spacing: 10) {
-            if ready && data.hold && !model.recording {
-                pill("Hold to dictate", "mic.fill")
+            // Keep the same view while held, so the release still reaches it.
+            if ready && data.hold && (!model.recording || model.holding) {
+                pill(model.recording ? "Release to finish" : "Hold to dictate", "mic.fill")
                     .gesture(DragGesture(minimumDistance: 0)
                         .onChanged { _ in if !model.recording && !model.holding { model.holding = true; model.start(nil) } }
                         .onEnded { _ in model.holding = false; model.finish() })
@@ -130,7 +131,6 @@ struct HomePage: View {
                          : ready ? "Start dictation" : "Set up dictation",
                          model.recording ? "stop.fill" : model.sending ? "xmark" : "mic.fill")
                 }.buttonStyle(.plain)
-                // The hold button is replaced while recording, so allow a click to finish.
             }
             if model.recording {
                 Text("Listening    \(model.elapsed / 60):\(String(format: "%02d", model.elapsed % 60)) / 12:00    ·    Esc cancels")
@@ -224,7 +224,7 @@ struct GroqBars: View {
             VStack(spacing: 8) {
                 HStack {
                     Text("Groq audio").fontWeight(.semibold)
-                    Text("· Estimated on this PC".replacingOccurrences(of: "PC", with: "Mac")).foregroundColor(.muted)
+                    Text("· Estimated on this Mac").foregroundColor(.muted)
                     Spacer()
                     Button("Edit limits") {
                         hour = "\(model.data.groqLimits.hourMinutes)"; day = "\(model.data.groqLimits.dayMinutes)"; editing = true
