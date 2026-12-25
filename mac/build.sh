@@ -35,3 +35,4 @@ codesign --verify --strict "$APP"
 cp ../LICENSE "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"
 (cd dist && ditto -c -k --keepParent Murmur.app Murmur-macOS.zip && shasum -a 256 Murmur-macOS.zip > SHA256SUMS-macOS.txt)
+
