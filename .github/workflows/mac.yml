@@ -27,5 +27,6 @@ jobs:
           name: murmur-macos
           path: |
             mac/dist/Murmur-macOS.zip
+            mac/dist/Murmur-macOS.dmg
             mac/dist/SHA256SUMS-macOS.txt
             shots

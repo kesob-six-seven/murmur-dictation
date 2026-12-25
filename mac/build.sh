@@ -36,3 +36,16 @@ cp ../LICENSE "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"
 (cd dist && ditto -c -k --keepParent Murmur.app Murmur-macOS.zip && shasum -a 256 Murmur-macOS.zip > SHA256SUMS-macOS.txt)
 
+
+# Disk image with the usual drag-to-Applications layout.
+mkdir dist/dmg
+ditto "$APP" dist/dmg/Murmur.app
+ln -s /Applications dist/dmg/Applications
+hdiutil create -volname Murmur -srcfolder dist/dmg -ov -format UDZO dist/Murmur-macOS.dmg
+rm -rf dist/dmg
+# Check that the image mounts and the app inside still has a valid signature.
+hdiutil attach dist/Murmur-macOS.dmg -nobrowse -readonly -mountpoint dist/mnt
+codesign --verify --strict dist/mnt/Murmur.app
+test -L dist/mnt/Applications
+hdiutil detach dist/mnt
+(cd dist && shasum -a 256 Murmur-macOS.zip Murmur-macOS.dmg > SHA256SUMS-macOS.txt)
