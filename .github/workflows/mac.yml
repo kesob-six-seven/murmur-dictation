@@ -4,7 +4,7 @@ on:
     paths: ['mac/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -22,10 +22,25 @@ jobs:
       - name: Report errors
         if: failure()
         run: grep -h -E 'error:|error |failed' test.log build.log | sort -u | head -9 | while read -r line; do echo "::error::$line"; done
+      - name: Add the DMG to the v0.4.7 release
+        if: github.ref == 'refs/heads/mac-dmg' && contains(github.event.head_commit.message, '[publish-dmg]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Keep the zip that is already published and list its existing checksum.
+          gh release download v0.4.7 -p Murmur-macOS.zip -D published
+          (cd published && shasum -a 256 Murmur-macOS.zip) > SHA256SUMS-macOS.txt
+          (cd mac/dist && shasum -a 256 Murmur-macOS.dmg) >> SHA256SUMS-macOS.txt
+          gh release upload v0.4.7 mac/dist/Murmur-macOS.dmg
+          gh release upload v0.4.7 SHA256SUMS-macOS.txt --clobber
+          gh release view v0.4.7 --json body --jq .body > notes.md
+          sed -i '' 's/`Murmur-macOS.zip` is for/`Murmur-macOS.dmg` (or the zip) is for/' notes.md
+          gh release edit v0.4.7 --notes-file notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: murmur-macos
           path: |
             mac/dist/Murmur-macOS.zip
+            mac/dist/Murmur-macOS.dmg
             mac/dist/SHA256SUMS-macOS.txt
             shots
